@@ -185,6 +185,74 @@ body {
     radial-gradient(ellipse 50% 35% at 85% 100%, rgb(34 211 238 / 0.2), transparent 70%);
 }
 
+
+/* ---------------------------------------------------------------- Memory Match cards */
+.flip-card {
+  perspective: 700px;
+  -webkit-tap-highlight-color: transparent;
+}
+.flip-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.flip-inner.is-open { transform: rotateY(180deg); }
+.flip-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-front { transform: rotateY(180deg); }
+.flip-card:active .flip-inner:not(.is-open) { transform: scale(0.94); }
+
+@keyframes memory-shake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -5px 0; }
+  40% { translate: 5px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 3px 0; }
+}
+.memory-miss { animation: memory-shake 0.36s ease-in-out; box-shadow: 0 0 0 3px rgb(248 113 113 / 0.85) !important; }
+
+@keyframes memory-pop {
+  0% { scale: 1; }
+  45% { scale: 1.12; }
+  100% { scale: 1; }
+}
+.memory-match { animation: memory-pop 0.45s ease-out; }
+
+@keyframes memory-wave {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px) scale(1.05); }
+}
+.memory-wave { animation: memory-wave 0.6s ease-in-out 2; }
+
+/* ---------------------------------------------------------------- Sudoku */
+@keyframes sudoku-wave {
+  0% { filter: brightness(1); transform: scale(1); }
+  40% { filter: brightness(1.5); transform: scale(1.08); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+.sudoku-wave { animation: sudoku-wave 0.5s ease-out both; }
+@keyframes sudoku-shake {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -3px 0; }
+  75% { translate: 3px 0; }
+}
+.sudoku-shake { animation: sudoku-shake 0.25s ease-in-out; }
+
+/* NEW badge on game cards */
+@keyframes new-badge {
+  0%, 100% { transform: rotate(-6deg) scale(1); }
+  50% { transform: rotate(-6deg) scale(1.1); }
+}
+.new-badge { animation: new-badge 1.6s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .bubble, .animate-bob, .shimmer-text, .btn-shine::after, .animate-glow, .animate-float { animation: none; }
+  .bubble, .animate-bob, .shimmer-text, .btn-shine::after, .animate-glow, .animate-float, .new-badge, .memory-wave { animation: none; }
+  .flip-inner { transition-duration: 0.01s; }
 }

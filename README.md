@@ -1,11 +1,12 @@
 # WaschEngel Express Games
 
 Mobile-first mini-game website for WaschEngel car wash customers. A customer scans
-the QR code, enters a display name, plays one of three games and lands on a shared
+the QR code, enters a display name, plays one of five games and lands on a shared
 leaderboard. No accounts, no app install.
 
-**Games (v1):** WaschEngel Snake (60 s), Bubble Pop Challenge (30 s),
-Interior Cleaning Challenge (45 s).
+**Games (home screen order):** WaschEngel Memory Match (45 s, NEW), WaschEngel Sudoku
+(Easy/Medium/Hard, 10 min, NEW), WaschEngel Snake (60 s), Bubble Pop Challenge (30 s),
+Interior Cleaning Challenge (45 s). Game ids: `memory_match`, `sudoku`, `snake`, `bubble`, `interior`.
 
 **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase Postgres · Vercel.
 Games are plain 2D: HTML5 Canvas (Snake, Interior) and CSS animations (Bubble Pop).
@@ -19,7 +20,7 @@ src/
   app/
     page.tsx                  Home: logo, welcome, name entry, game cards, leaderboard link
     games/page.tsx            Game selection
-    play/[game]/page.tsx      Game screen (snake | bubble | interior)
+    play/[game]/page.tsx      Game screen (memory_match | sudoku | snake | bubble | interior)
     leaderboard/page.tsx      Leaderboards per game, This Week / All Time
     api/players/route.ts      POST  register display name -> player id + secret token
     api/sessions/route.ts     POST  start a game (server records the start time)
@@ -31,8 +32,12 @@ src/
     ResultView.tsx            Result screen + score submission state
     LeaderboardView.tsx       Leaderboard UI
     Logo.tsx, Art.tsx, Bubbles.tsx, GameCard.tsx, ScreenHeader.tsx
+    MemoryArt.tsx             Memory card illustrations + menu icons (original SVG)
   games/
     SnakeGame.tsx  BubblePopGame.tsx  InteriorCleanGame.tsx  interiorScoring.ts
+    MemoryMatchGame.tsx  memoryEngine.ts     Memory Match UI + layout/replay/scoring
+    SudokuGame.tsx  sudokuEngine.ts          Sudoku UI + generator/solver/scoring
+    verified.ts               Shared "server recomputes the score" logic (Memory, Sudoku)
   lib/
     games.ts                  Game durations + scoring rules (mirrors the DB `games` table)
     validation.ts             Name validation + score plausibility checks
@@ -41,10 +46,13 @@ src/
   i18n/en.ts                  ALL user-facing text (add de.ts later for German)
 supabase/
   migrations/20261130000000_init.sql   Tables, indexes, RLS, trusted functions
+  migrations/20261201000000_memory_match_sudoku.sql   Adds the two new game ids (additive)
   tests/db_checks.sql                  Database tests (anti-cheat, RLS, leaderboards)
 tests/
   validation.test.ts          Unit tests
-  e2e/smoke.mjs               Plays all games in a phone-sized browser
+  newGames.test.ts            Memory/Sudoku unit tests (shuffle, replay, uniqueness, scoring)
+  e2e/smoke.mjs               Plays the original three games in a phone-sized browser
+  e2e/newGames.mjs            Plays Memory Match + Sudoku, home order, sound, 5 leaderboards
 public/waschengel-logo.webp   Official logo (background removed, artwork unchanged)
 ```
 
@@ -72,6 +80,14 @@ Note: on iPhones the hardware silent switch also mutes web audio.
   older than 15 minutes, the claimed duration fits the real elapsed time, the score is a
   valid step (e.g. multiples of 10 in Snake), and the score is achievable in the time
   actually played (`max_points_per_second * seconds + flat_bonus`, capped at `max_score`).
+- **Memory Match and Sudoku never trust the browser's score.** The server derives the card
+  layout / puzzle from the session id when the game starts, and on submit it replays the
+  player's taps (Memory) or checks the finished grid against the puzzle's unique solution
+  (Sudoku), then computes the score itself from those moves and the server clock
+  (`src/lib/server/verifiedScores.ts`). Incomplete or wrong grids score 0, a Sudoku solved
+  in under 30 s is rejected, and the database limits above still apply on top.
+  Limitation: a determined cheater with a script can still read the layout/puzzle in the
+  browser and play perfectly; the score can never exceed what a perfect real game earns.
 - Rate limits: 8 game starts per player per minute; 30 new names per IP per hour
   (IP stored only as a salted hash).
 - Every attempt is inserted as its own row. Nothing is ever overwritten; leaderboards show
@@ -106,6 +122,7 @@ npm run test:db
 npm run build && ALLOW_MEMORY_STORE=1 npm start &
 npm i --no-save playwright && npx playwright install chromium
 npm run test:e2e     # or BASE_URL=https://your-preview.vercel.app npm run test:e2e
+npm run test:e2e:new # Memory Match, Sudoku, home order, sound toggle, 5 leaderboards
 ```
 
 ---
@@ -116,7 +133,9 @@ npm run test:e2e     # or BASE_URL=https://your-preview.vercel.app npm run test:
 2. Open **SQL Editor**, paste the whole of
    `supabase/migrations/20261130000000_init.sql` and click **Run**.
    (Or with the CLI: `supabase link --project-ref <ref>` then `supabase db push`.)
-3. Check **Table Editor**: `games` (3 rows), `players`, `game_sessions`, `game_scores`
+   Then run `supabase/migrations/20261201000000_memory_match_sudoku.sql` the same way
+   (adds Memory Match and Sudoku; safe to run twice, existing data untouched).
+3. Check **Table Editor**: `games` (5 rows), `players`, `game_sessions`, `game_scores`
    should exist, each with RLS enabled.
 4. Go to **Project Settings → API** and copy:
    - Project URL → `SUPABASE_URL`

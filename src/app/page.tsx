@@ -160,7 +160,7 @@ export default function Home() {
       </div>
       <section className="relative space-y-3">
         {GAME_IDS.map((id) => (
-          <GameCard key={id} id={id} onClick={() => pickGame(id)} />
+          <GameCard key={id} id={id} featured={id === "memory_match"} onClick={() => pickGame(id)} />
         ))}
       </section>
 

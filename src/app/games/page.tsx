@@ -37,7 +37,7 @@ export default function GamesPage() {
       )}
       <section className="relative mt-5 space-y-4">
         {GAME_IDS.map((id) => (
-          <GameCard key={id} id={id} href={`/play/${id}`} />
+          <GameCard key={id} id={id} featured={id === "memory_match"} href={`/play/${id}`} />
         ))}
       </section>
       <Link href="/leaderboard" className="btn-ghost relative mt-6 flex items-center justify-center gap-2 rounded-full py-3.5 text-xl font-semibold">

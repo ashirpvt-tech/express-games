@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { isGameId } from "@/lib/games";
+import { GAME_IDS, isGameId } from "@/lib/games";
 import { GameScreen } from "@/components/GameScreen";
 
 export default async function PlayPage({ params }: { params: Promise<{ game: string }> }) {
@@ -9,5 +9,5 @@ export default async function PlayPage({ params }: { params: Promise<{ game: str
 }
 
 export function generateStaticParams() {
-  return [{ game: "snake" }, { game: "bubble" }, { game: "interior" }];
+  return GAME_IDS.map((game) => ({ game }));
 }

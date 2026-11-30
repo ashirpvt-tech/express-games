@@ -7,6 +7,7 @@ import { Foam } from "./Bubbles";
 import { TrophyIcon } from "./Art";
 import { Logo } from "./Logo";
 import type { EndReason, SubmitState } from "./GameScreen";
+import type { BreakdownLine } from "@/games/verified";
 
 const COLORS = ["#ffd500", "#22d3ee", "#ffffff", "#f472b6", "#2f9bff", "#a3e635"];
 const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
@@ -38,6 +39,7 @@ export function ResultView({
   gameId,
   score,
   reason,
+  breakdown,
   submit,
   onRetrySubmit,
   onPlayAgain,
@@ -45,6 +47,7 @@ export function ResultView({
   gameId: GameId;
   score: number;
   reason: EndReason;
+  breakdown?: BreakdownLine[];
   submit: SubmitState;
   onRetrySubmit: () => void;
   onPlayAgain: () => void;
@@ -52,7 +55,13 @@ export function ResultView({
   const shown = useCountUp(score);
   const newBest = submit.kind === "saved" && submit.isNewBest;
   const title =
-    reason === "crash" ? t.result.gameOver : reason === "complete" ? t.result.allClean : score > 0 ? t.result.greatJob : t.result.timeUp;
+    reason === "crash"
+      ? t.result.gameOver
+      : reason === "complete"
+        ? ((t.games[gameId] as { completeTitle?: string }).completeTitle ?? t.result.allClean)
+        : score > 0
+          ? t.result.greatJob
+          : t.result.timeUp;
 
   return (
     <div
@@ -124,6 +133,20 @@ export function ResultView({
           </div>
         )}
       </div>
+
+      {breakdown && breakdown.length > 1 && (
+        <dl className="relative mt-3 w-full max-w-[270px] space-y-0.5 rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-[15px]" data-testid="breakdown">
+          {breakdown.map((b) => (
+            <div key={b.key} className="flex justify-between gap-3">
+              <dt className="text-white/70">{t.result.breakdown[b.key]}</dt>
+              <dd className={`font-semibold tabular-nums ${b.value < 0 ? "text-red-300" : b.value > 0 ? "text-emerald-300" : "text-white/50"}`}>
+                {b.value > 0 ? "+" : ""}
+                {b.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <div className="relative mt-3 min-h-[64px] w-full max-w-xs text-lg" aria-live="polite">
         {submit.kind === "saving" && <p className="animate-pulse text-white/70">{t.result.saving}</p>}

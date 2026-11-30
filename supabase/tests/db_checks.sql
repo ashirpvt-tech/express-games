@@ -59,6 +59,23 @@ select count(*) as alex_snake_attempts from public.game_scores where player_id=(
 select pg_temp.expect_err(format($$select public.start_game_session(%L,%L,'snake') from generate_series(1,10)$$,(select alex from t_ids),repeat('a',64)),'rate_limited');
 reset role;
 
+-- New games (Memory Match, Sudoku): registered with their own limits
+set role service_role;
+create temp table t_m1 as select session_id from public.start_game_session((select alex from t_ids), repeat('a',64), 'memory_match');
+create temp table t_m2 as select session_id from public.start_game_session((select joerg from t_ids), repeat('b',64), 'sudoku');
+reset role;
+update public.game_sessions set started_at = now() - interval '25 seconds' where id = (select session_id from t_m1);
+update public.game_sessions set started_at = now() - interval '200 seconds' where id = (select session_id from t_m2);
+set role service_role;
+select pg_temp.expect_err(format($$select public.submit_game_score(%L,%L,%L,1505,20)$$, (select session_id from t_m1),(select alex from t_ids),repeat('a',64)), 'invalid_score');
+select pg_temp.expect_err(format($$select public.submit_game_score(%L,%L,%L,2410,190)$$, (select session_id from t_m2),(select joerg from t_ids),repeat('b',64)), 'invalid_score');
+select pg_temp.expect_err(format($$select public.submit_game_score(%L,%L,%L,1000,46)$$, (select session_id from t_m1),(select alex from t_ids),repeat('a',64)), 'invalid_duration');
+select 'ok memory' from public.submit_game_score((select session_id from t_m1),(select alex from t_ids),repeat('a',64),1180,20);
+select 'ok sudoku' from public.submit_game_score((select session_id from t_m2),(select joerg from t_ids),repeat('b',64),1215,190);
+select * from public.get_leaderboard('memory_match','all',10);
+select * from public.get_leaderboard('sudoku','week',10);
+reset role;
+
 -- anon must not touch tables or write functions
 set role anon;
 do $$

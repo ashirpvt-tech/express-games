@@ -26,7 +26,7 @@ export function LeaderboardView() {
   const router = useRouter();
   const { player, ready } = usePlayer();
   const initial = params.get("game");
-  const [game, setGame] = useState<GameId>(isGameId(initial) ? initial : "snake");
+  const [game, setGame] = useState<GameId>(isGameId(initial) ? initial : GAME_IDS[0]);
   const [period, setPeriod] = useState<Period>(params.get("period") === "all" ? "all" : "week");
   const [state, setState] = useState<State>({ kind: "loading" });
 
@@ -73,14 +73,15 @@ export function LeaderboardView() {
         }
       />
 
-      <div role="tablist" className="mx-4 grid grid-cols-3 gap-2">
-        {GAME_IDS.map((id) => (
+      <div role="tablist" className="mx-4 grid grid-cols-6 gap-2">
+        {GAME_IDS.map((id, k) => (
           <button
             key={id}
             role="tab"
             aria-selected={game === id}
+            data-tab={id}
             onClick={() => setGame(id)}
-            className={`rounded-full border-2 px-2 py-2 text-[15px] font-semibold leading-tight transition ${game === id ? "border-brand bg-brand text-ink" : "border-line bg-coal text-white/85"}`}
+            className={`${k < 2 ? "col-span-3" : "col-span-2"} rounded-full border-2 px-2 py-2 text-[15px] font-semibold leading-tight transition ${game === id ? "border-brand bg-brand text-ink" : "border-line bg-coal text-white/85"}`}
           >
             {t.games[id].name}
           </button>

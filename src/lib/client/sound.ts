@@ -19,7 +19,14 @@ export type SoundName =
   | "combo"
   | "complete"
   | "highscore"
-  | "crash";
+  | "crash"
+  | "flip"
+  | "match"
+  | "miss"
+  | "select"
+  | "place"
+  | "wrong"
+  | "solved";
 
 const STORAGE_KEY = "we-sound";
 const VOLUME = 0.32;
@@ -202,10 +209,41 @@ const SOUNDS: Record<SoundName, (v: number) => void> = {
     tone(330, 0, 0.35, { type: "triangle", gain: 0.3, to: 110 });
     hiss(0, 0.25, { freq: 600, q: 0.6, gain: 0.12, type: "lowpass", sweepTo: 150 });
   },
+  flip: () => {
+    // light card "whoosh" + soft tick
+    hiss(0, 0.07, { freq: 2600, q: 1.2, gain: 0.1, sweepTo: 4200 });
+    tone(880, 0, 0.06, { type: "triangle", gain: 0.16, to: 1100 });
+  },
+  match: () => {
+    tone(NOTE(7), 0, 0.12, { type: "triangle", gain: 0.3 });
+    tone(NOTE(12), 0.08, 0.14, { type: "triangle", gain: 0.3 });
+    tone(NOTE(16), 0.16, 0.24, { type: "sine", gain: 0.22 });
+    tone(NOTE(28), 0.18, 0.12, { type: "sine", gain: 0.06 });
+  },
+  miss: () => {
+    // gentle "nope": two soft falling notes
+    tone(NOTE(-3), 0, 0.14, { type: "sine", gain: 0.22 });
+    tone(NOTE(-7), 0.11, 0.2, { type: "sine", gain: 0.2 });
+  },
+  select: () => {
+    tone(1320, 0, 0.04, { type: "sine", gain: 0.12 });
+  },
+  place: (v) => {
+    // pentatonic pluck, pitch follows the digit
+    const steps = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+    tone(NOTE(steps[Math.max(0, Math.min(8, v - 1))]), 0, 0.16, { type: "triangle", gain: 0.26 });
+  },
+  wrong: () => {
+    tone(300, 0, 0.16, { type: "sine", gain: 0.22, to: 220 });
+  },
+  solved: () => {
+    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(NOTE(s), i * 0.07, 0.3, { type: "triangle", gain: 0.24 }));
+    [0.55, 0.65, 0.75].forEach((t, i) => tone(NOTE(28 + i * 4), t, 0.2, { type: "sine", gain: 0.08 }));
+  },
 };
 
 /** Minimum gap between two plays of the same sound (keeps it pleasant). */
-const MIN_GAP: Partial<Record<SoundName, number>> = { wipe: 110, click: 40, pop: 25, collect: 40 };
+const MIN_GAP: Partial<Record<SoundName, number>> = { wipe: 110, click: 40, pop: 25, collect: 40, select: 30, flip: 30 };
 
 export function playSound(name: SoundName, variant = 0) {
   if (typeof window === "undefined" || !readEnabled() || !ctx) return;

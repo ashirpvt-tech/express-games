@@ -21,6 +21,17 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
   });
 
   return {
+    async getSession(sessionId) {
+      // service role only (RLS keeps game_sessions closed to browsers)
+      const { data, error } = await db
+        .from("game_sessions")
+        .select("player_id, game_id, started_at, submitted_at")
+        .eq("id", sessionId)
+        .maybeSingle();
+      if (error) fail(error);
+      if (!data) return null;
+      return { playerId: data.player_id, gameId: data.game_id, startedAt: new Date(data.started_at).getTime(), submitted: data.submitted_at !== null };
+    },
     async createPlayer(displayName, tokenHash, clientHash) {
       const { data, error } = await db.rpc("create_player", {
         p_display_name: displayName, p_token_hash: tokenHash, p_client_hash: clientHash,

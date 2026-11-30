@@ -1,5 +1,6 @@
 "use client";
 import type { GameId } from "../games";
+import type { GameProof, GameSetup } from "@/games/verified";
 
 export class ApiError extends Error {
   constructor(public code: string, public status: number) {
@@ -26,15 +27,15 @@ export interface LeaderboardEntry { rank: number; displayName: string; bestScore
 export const api = {
   registerPlayer: (displayName: string) =>
     request<PlayerCredentials>("/api/players", { method: "POST", body: JSON.stringify({ displayName }) }),
-  startSession: (p: PlayerCredentials, gameId: GameId) =>
-    request<{ sessionId: string; durationSeconds: number }>("/api/sessions", {
+  startSession: (p: PlayerCredentials, gameId: GameId, variant?: string) =>
+    request<{ sessionId: string; durationSeconds: number; setup?: GameSetup }>("/api/sessions", {
       method: "POST",
-      body: JSON.stringify({ playerId: p.playerId, token: p.token, gameId }),
+      body: JSON.stringify({ playerId: p.playerId, token: p.token, gameId, variant }),
     }),
-  submitScore: (p: PlayerCredentials, sessionId: string, score: number, durationSeconds: number) =>
+  submitScore: (p: PlayerCredentials, sessionId: string, score: number, durationSeconds: number, proof?: GameProof) =>
     request<{ saved: { score: number }; best: PlayerBest | null; bestWeek: PlayerBest | null; isNewBest: boolean }>("/api/scores", {
       method: "POST",
-      body: JSON.stringify({ playerId: p.playerId, token: p.token, sessionId, score, durationSeconds }),
+      body: JSON.stringify({ playerId: p.playerId, token: p.token, sessionId, score, durationSeconds, proof }),
     }),
   leaderboard: (gameId: GameId, period: "week" | "all", playerId?: string) =>
     request<{ entries: LeaderboardEntry[]; me: PlayerBest | null }>(

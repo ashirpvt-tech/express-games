@@ -10,11 +10,16 @@ import { ScreenHeader } from "./ScreenHeader";
 import { RestartButton, ScorePill, TimerPill } from "./Hud";
 import { playSound } from "@/lib/client/sound";
 import { BubbleIcon, SnakeIcon, SpongeIcon } from "./Art";
+import { MemoryIcon, SudokuIcon } from "./MemoryArt";
 import { Bubbles } from "./Bubbles";
 import { ResultView } from "./ResultView";
 import { SnakeGame } from "@/games/SnakeGame";
 import { BubblePopGame } from "@/games/BubblePopGame";
 import { InteriorCleanGame } from "@/games/InteriorCleanGame";
+import { MemoryMatchGame } from "@/games/MemoryMatchGame";
+import { SudokuGame } from "@/games/SudokuGame";
+import { isVerifiedGame, scoreVerified, type BreakdownLine, type GameProof, type GameSetup } from "@/games/verified";
+import { DIFFICULTIES, type Difficulty } from "@/games/sudokuEngine";
 
 export interface GameProps {
   /** Seconds left on the clock (shared timer). */
@@ -22,7 +27,11 @@ export interface GameProps {
   /** Report the live score. */
   onScore: (score: number) => void;
   /** End early (e.g. collision / everything cleaned) with a final score. */
-  onEnd: (finalScore: number, reason: EndReason) => void;
+  onEnd: (finalScore: number, reason: EndReason, opts?: { celebrateMs?: number }) => void;
+  /** Memory Match / Sudoku: what the server issued for this round. */
+  setup?: GameSetup;
+  /** Memory Match / Sudoku: latest moves, sent to the server for scoring. */
+  onProof?: (proof: GameProof) => void;
 }
 
 export type EndReason = "time" | "crash" | "complete";
@@ -32,14 +41,18 @@ type Phase =
   | { kind: "starting" }
   | { kind: "countdown"; n: number }
   | { kind: "playing" }
-  | { kind: "result"; score: number; reason: EndReason; durationSeconds: number };
+  | { kind: "result"; score: number; reason: EndReason; durationSeconds: number; breakdown?: BreakdownLine[] };
 
 export type SubmitState =
   | { kind: "saving" }
   | { kind: "saved"; best: PlayerBest | null; isNewBest: boolean; previousBest: number | null }
   | { kind: "error"; message: string; canRetry: boolean };
 
-const ICONS = { snake: SnakeIcon, bubble: BubbleIcon, interior: SpongeIcon };
+const ICONS = { memory_match: MemoryIcon, sudoku: SudokuIcon, snake: SnakeIcon, bubble: BubbleIcon, interior: SpongeIcon };
+
+function defaultProof(setup: GameSetup): GameProof {
+  return setup.kind === "memory" ? { flips: [] } : { difficulty: setup.difficulty, grid: setup.puzzle, hints: 0, mistakes: 0 };
+}
 
 export function GameScreen({ gameId }: { gameId: GameId }) {
   const router = useRouter();
@@ -51,6 +64,11 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
   const [submit, setSubmit] = useState<SubmitState>({ kind: "saving" });
   const [startError, setStartError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
+  const [difficulty, setDifficulty] = useState<Difficulty>("easy");
+  const [setup, setSetup] = useState<GameSetup | undefined>(undefined);
+  const setupRef = useRef<GameSetup | undefined>(undefined);
+  const proofRef = useRef<GameProof | null>(null);
+  const celebrateRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sessionRef = useRef<string | null>(null);
   /** Best score before this attempt (undefined = unknown, null = never played). */
@@ -69,7 +87,13 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
       if (!player || !sessionRef.current) return;
       setSubmit({ kind: "saving" });
       try {
-        const res = await api.submitScore(player, sessionRef.current, finalScore, durationSeconds);
+        const res = await api.submitScore(player, sessionRef.current, finalScore, durationSeconds, proofRef.current ?? undefined);
+        if (res.saved.score !== finalScore) {
+          // The server's verified score is the one that counts.
+          finalScore = res.saved.score;
+          setScore(finalScore);
+          setPhase((ph) => (ph.kind === "result" ? { ...ph, score: res.saved.score, breakdown: undefined } : ph));
+        }
         const prev = prevBestRef.current;
         // A new personal best means beating the previous best, not tying it.
         const isNewBest = prev === undefined ? res.isNewBest : finalScore > 0 && (prev === null || finalScore > prev);
@@ -90,20 +114,37 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
   );
 
   const end = useCallback(
-    (finalScore: number, reason: EndReason) => {
+    (finalScore: number, reason: EndReason, opts?: { celebrateMs?: number }) => {
       if (endedRef.current) return;
       endedRef.current = true;
       const elapsed = (performance.now() - startedAtRef.current) / 1000;
       const durationSeconds = Math.min(rules.durationSeconds, Math.max(0, Math.floor(elapsed)));
+      let breakdown: BreakdownLine[] | undefined;
+      const st = setupRef.current;
+      if (isVerifiedGame(gameId) && st) {
+        // Same calculation the server repeats with its own copy of the puzzle.
+        if (!proofRef.current) proofRef.current = defaultProof(st);
+        const v = scoreVerified(st, proofRef.current, durationSeconds);
+        finalScore = v?.score ?? 0;
+        breakdown = v?.breakdown;
+      }
       const clean = Math.max(0, Math.min(rules.maxScore, Math.round(finalScore / rules.scoreStep) * rules.scoreStep));
       scoreRef.current = clean;
       setScore(clean);
-      setPhase({ kind: "result", score: clean, reason, durationSeconds });
-      playSound(reason === "crash" ? "crash" : "complete");
+      const show = () => {
+        setPhase({ kind: "result", score: clean, reason, durationSeconds, breakdown });
+        playSound(reason === "crash" ? "crash" : gameId === "sudoku" && reason === "complete" ? "solved" : "complete");
+      };
+      if (opts?.celebrateMs) celebrateRef.current = setTimeout(show, opts.celebrateMs);
+      else show();
       void submitScore(clean, durationSeconds);
     },
-    [rules, submitScore],
+    [rules, submitScore, gameId],
   );
+
+  const onProof = useCallback((p: GameProof) => {
+    proofRef.current = p;
+  }, []);
 
   const onScore = useCallback((s: number) => {
     scoreRef.current = s;
@@ -128,11 +169,16 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
   async function start() {
     if (!player) return;
     endedRef.current = true; // a restart abandons the running round
+    if (celebrateRef.current) clearTimeout(celebrateRef.current);
     setStartError(null);
     setPhase({ kind: "starting" });
     try {
-      const s = await api.startSession(player, gameId);
+      const s = await api.startSession(player, gameId, gameId === "sudoku" ? difficulty : undefined);
+      if (isVerifiedGame(gameId) && !s.setup) throw new ApiError("generic", 500);
       sessionRef.current = s.sessionId;
+      setupRef.current = s.setup;
+      proofRef.current = s.setup ? defaultProof(s.setup) : null;
+      setSetup(s.setup);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "generic";
       if (code === "invalid_player") {
@@ -174,6 +220,7 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
     if (phase.kind !== "playing") return;
     let raf = 0;
     const tick = () => {
+      if (endedRef.current) return;
       const left = rules.durationSeconds - (performance.now() - startedAtRef.current) / 1000;
       setTimeLeft(Math.max(0, left));
       const whole = Math.ceil(left);
@@ -212,6 +259,7 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
           gameId={gameId}
           score={phase.score}
           reason={phase.reason}
+          breakdown={phase.breakdown}
           submit={submit}
           onRetrySubmit={() => submitScore(phase.score, phase.durationSeconds)}
           onPlayAgain={start}
@@ -230,8 +278,29 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
               <circle cx="12" cy="13" r="8" />
               <path d="M12 9v4l2.5 2M9 2h6" />
             </svg>
-            {rules.durationSeconds} {t.select.seconds}
+            {rules.durationSeconds >= 120 ? `${rules.durationSeconds / 60} ${t.select.minutes}` : `${rules.durationSeconds} ${t.select.seconds}`}
           </div>
+          {gameId === "sudoku" && (
+            <div className="relative w-full max-w-xs" data-testid="difficulty-picker">
+              <div className="mb-1.5 text-sm font-semibold uppercase tracking-[0.18em] text-white/60">{t.sudoku.difficulty}</div>
+              <div role="radiogroup" aria-label={t.sudoku.difficulty} className="grid grid-cols-3 gap-2 rounded-2xl border-2 border-line bg-coal p-1.5">
+                {DIFFICULTIES.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    role="radio"
+                    aria-checked={difficulty === d}
+                    data-difficulty={d}
+                    onClick={() => setDifficulty(d)}
+                    className={`rounded-xl py-2.5 text-lg font-bold transition active:scale-95 ${difficulty === d ? "bg-brand text-ink shadow-[0_3px_0_#a87d00]" : "text-white/80"}`}
+                  >
+                    {t.sudoku.levels[d]}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-1.5 text-sm text-white/60">{t.sudoku.levelInfo[difficulty]}</div>
+            </div>
+          )}
           {startError && (
             <p role="alert" className="relative text-red-300">
               {startError}
@@ -253,8 +322,14 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
         <>
           <div className="relative flex items-center justify-between gap-2 px-4 pb-2">
             <TimerPill seconds={timeLeft} total={rules.durationSeconds} label={t.play.time} />
-            <ScorePill score={score} label={t.play.score} />
-            <RestartButton onClick={start} label={t.play.restart} disabled={phase.kind !== "playing"} />
+            {gameId === "sudoku" ? (
+              <div className="rounded-full border-2 border-brand/70 bg-black/40 px-3 py-1 text-lg font-semibold text-brand" data-testid="difficulty-pill">
+                {t.sudoku.levels[difficulty]}
+              </div>
+            ) : (
+              <ScorePill score={score} label={t.play.score} />
+            )}
+            <RestartButton onClick={start} label={gameId === "sudoku" ? t.sudoku.newPuzzle : t.play.restart} disabled={phase.kind !== "playing"} />
           </div>
           <div className="relative flex min-h-0 flex-1 flex-col">
             {playing && phase.kind === "playing" && (
@@ -262,6 +337,10 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
                 {gameId === "snake" && <SnakeGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} />}
                 {gameId === "bubble" && <BubblePopGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} />}
                 {gameId === "interior" && <InteriorCleanGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} />}
+                {gameId === "memory_match" && setup && (
+                  <MemoryMatchGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} setup={setup} onProof={onProof} />
+                )}
+                {gameId === "sudoku" && setup && <SudokuGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} setup={setup} onProof={onProof} />}
               </>
             )}
             {phase.kind === "countdown" && <Countdown n={phase.n} />}

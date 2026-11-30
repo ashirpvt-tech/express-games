@@ -42,6 +42,10 @@ export function createMemoryStore(): Store {
   };
 
   return {
+    async getSession(sessionId) {
+      const x = s.sessions.get(sessionId);
+      return x ? { playerId: x.playerId, gameId: x.gameId, startedAt: x.startedAt, submitted: x.submittedAt !== null } : null;
+    },
     async createPlayer(displayName, tokenHash, clientHash) {
       const hourAgo = Date.now() - 3_600_000;
       if (clientHash && [...s.players.values()].filter((p) => p.clientHash === clientHash && p.createdAt > hourAgo).length >= 30) {
