@@ -6,6 +6,7 @@ import { Logo } from "@/components/Logo";
 import { Bubbles, Foam } from "@/components/Bubbles";
 import { HeroCar, TrophyIcon } from "@/components/Art";
 import { GameCard } from "@/components/GameCard";
+import { SoundToggle } from "@/components/Sound";
 import { GAME_IDS, type GameId } from "@/lib/games";
 import { NAME_MAX, validateDisplayName } from "@/lib/validation";
 import { api, ApiError } from "@/lib/client/api";
@@ -63,9 +64,11 @@ export default function Home() {
   return (
     <main className="relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pt-[max(env(safe-area-inset-top),1.25rem)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_at_top,rgba(255,213,0,0.18),transparent_65%)]" />
+      <div className="water-glow pointer-events-none absolute inset-x-0 bottom-0 h-96" />
       <Bubbles />
+      <SoundToggle className="absolute right-4 top-[max(env(safe-area-inset-top),0.75rem)] z-10" />
 
-      <Logo priority className="relative mx-auto w-[82%] max-w-[320px]" />
+      <Logo priority className="relative mx-auto mt-6 w-[78%] max-w-[310px] drop-shadow-[0_0_24px_rgba(255,213,0,0.25)]" />
 
       <section className="relative mt-4 text-center">
         <h1 className="text-[44px] font-bold leading-[0.95] drop-shadow-[0_3px_0_rgba(0,0,0,0.6)]">
@@ -140,7 +143,7 @@ export default function Home() {
           </div>
         )}
 
-        <button type="submit" disabled={busy || !ready} className="btn-primary flex w-full items-center justify-center gap-2 rounded-full py-4 text-2xl font-bold">
+        <button type="submit" disabled={busy || !ready} className="btn-primary btn-shine flex w-full items-center justify-center gap-2 rounded-full py-4 text-2xl font-bold">
           {busy ? t.home.saving : t.home.play}
           {!busy && (
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden>
@@ -150,7 +153,12 @@ export default function Home() {
         </button>
       </form>
 
-      <section className="relative mt-7 space-y-3">
+      <div className="relative mt-7 mb-3 flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.2em] text-brand/90">
+        <span className="h-px flex-1 bg-gradient-to-r from-transparent to-brand/50" />
+        {t.select.title}
+        <span className="h-px flex-1 bg-gradient-to-l from-transparent to-brand/50" />
+      </div>
+      <section className="relative space-y-3">
         {GAME_IDS.map((id) => (
           <GameCard key={id} id={id} onClick={() => pickGame(id)} />
         ))}

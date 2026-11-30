@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Logo } from "@/components/Logo";
 import { Bubbles, Foam } from "@/components/Bubbles";
 import { GameCard } from "@/components/GameCard";
+import { SoundToggle } from "@/components/Sound";
 import { TrophyIcon } from "@/components/Art";
 import { BackArrow } from "@/components/ScreenHeader";
 import { GAME_IDS } from "@/lib/games";
@@ -21,11 +22,12 @@ export default function GamesPage() {
 
   return (
     <main className="relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <div className="water-glow pointer-events-none absolute inset-x-0 bottom-0 h-96" />
       <Bubbles className="opacity-60" />
       <div className="relative flex items-center">
         <BackArrow href="/" label={t.play.back} />
         <Logo className="mx-auto w-[70%] max-w-[260px]" />
-        <div className="w-11" />
+        <SoundToggle />
       </div>
       <h1 className="relative mt-5 text-center text-3xl font-semibold">{t.select.title}</h1>
       {player && (

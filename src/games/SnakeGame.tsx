@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { SNAKE_POINTS } from "@/lib/games";
 import type { GameProps } from "@/components/GameScreen";
 import { t } from "@/i18n";
+import { playSound } from "@/lib/client/sound";
 
 // WaschEngel Snake: a cleaning hose that grows by collecting soap bubbles,
 // sponges and cleaning products. Walls wrap around; biting yourself ends the game.
@@ -31,7 +32,7 @@ function DirButton({ d, label, rot, onTurn }: { d: Dir; label: string; rot: numb
         e.preventDefault();
         onTurn(d);
       }}
-      className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-brand bg-brand/5 text-brand active:scale-95 active:bg-brand/25"
+      className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-brand bg-[radial-gradient(circle_at_35%_30%,rgba(255,213,0,0.25),rgba(255,213,0,0.04))] text-brand shadow-[0_4px_0_#7a5a00,0_0_16px_rgba(255,213,0,0.2)] transition-transform active:translate-y-1 active:bg-brand/25 active:shadow-[0_1px_0_#7a5a00]"
     >
       <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${rot}deg)` }}>
         <path d="M12 19V5M6 11l6-6 6 6" />
@@ -88,6 +89,9 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
     let dead = false;
     const items: Item[] = [];
     const particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
+    const rings: { x: number; y: number; life: number }[] = [];
+    const texts: { x: number; y: number; life: number }[] = [];
+    const FONT = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
 
     const free = (x: number, y: number) => !snake.some((s) => s.x === x && s.y === y) && !items.some((i) => i.x === x && i.y === y);
     const spawn = () => {
@@ -135,11 +139,16 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
         score += SNAKE_POINTS;
         grow += 1;
         onScoreRef.current(score);
+        playSound("collect", score / SNAKE_POINTS);
         stepMs = Math.max(95, 170 - snake.length * 3);
-        for (let k = 0; k < 12; k++) {
-          const a = (Math.PI * 2 * k) / 12;
-          particles.push({ x: (nh.x + 0.5) * cell, y: (nh.y + 0.5) * cell, vx: Math.cos(a) * 2, vy: Math.sin(a) * 2, life: 1, color: k % 2 ? "#bfe6ff" : "#ffffff" });
+        const colors = ["#bfe6ff", "#ffffff", "#ffd500", "#22d3ee"];
+        for (let k = 0; k < 14; k++) {
+          const a = (Math.PI * 2 * k) / 14 + Math.random() * 0.3;
+          const sp = 1.4 + Math.random() * 1.6;
+          particles.push({ x: (nh.x + 0.5) * cell, y: (nh.y + 0.5) * cell, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: colors[k % colors.length] });
         }
+        rings.push({ x: (nh.x + 0.5) * cell, y: (nh.y + 0.5) * cell, life: 1 });
+        texts.push({ x: (nh.x + 0.5) * cell, y: nh.y * cell, life: 1 });
         spawn();
         if (items.length < 2) spawn();
       }
@@ -213,22 +222,44 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
 
     const draw = (now: number, t: number) => {
       ctx.clearRect(0, 0, size, size);
-      // board
-      ctx.fillStyle = "#101216";
+      // board: wet wash-bay tiles
+      ctx.save();
       roundRect(0, 0, size, size, 16);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.05)";
-      ctx.lineWidth = 1;
-      for (let i = 1; i < COLS; i++) {
-        ctx.beginPath();
-        ctx.moveTo(i * cell, 0);
-        ctx.lineTo(i * cell, size);
-        ctx.moveTo(0, i * cell);
-        ctx.lineTo(size, i * cell);
-        ctx.stroke();
-      }
+      ctx.clip();
+      ctx.fillStyle = "#0d141d";
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = "#111b27";
+      for (let y = 0; y < ROWS; y++) for (let x = (y % 2); x < COLS; x += 2) ctx.fillRect(x * cell, y * cell, cell, cell);
+      const sheen = ctx.createLinearGradient(0, 0, size, size);
+      sheen.addColorStop(0, "rgba(34,211,238,0.10)");
+      sheen.addColorStop(0.5, "rgba(34,211,238,0)");
+      sheen.addColorStop(1, "rgba(47,155,255,0.12)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, size, size);
+      // drifting light reflection
+      const rx = ((now / 40) % (size * 2)) - size * 0.5;
+      const ref = ctx.createLinearGradient(rx - size * 0.2, 0, rx + size * 0.2, size * 0.4);
+      ref.addColorStop(0, "rgba(255,255,255,0)");
+      ref.addColorStop(0.5, "rgba(255,255,255,0.04)");
+      ref.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = ref;
+      ctx.fillRect(0, 0, size, size);
+      ctx.restore();
 
-      for (const it of items) drawItem(it, now);
+      for (const it of items) {
+        // soft pulsing glow under each collectible
+        const gx = (it.x + 0.5) * cell;
+        const gy = (it.y + 0.5) * cell;
+        const gr = cell * (0.75 + Math.sin(now / 250 + it.x) * 0.08);
+        const halo = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+        halo.addColorStop(0, it.kind === "sponge" ? "rgba(255,213,0,0.35)" : "rgba(34,211,238,0.35)");
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+        ctx.fill();
+        drawItem(it, now);
+      }
 
       // hose (interpolated between steps for smooth movement)
       const pts = snake.map((c, i) => {
@@ -253,9 +284,43 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
         });
         ctx.stroke();
       };
-      strokeHose(cell * 0.78, "#8a5a00");
-      strokeHose(cell * 0.62, dead ? "#d0a000" : "#ffc400");
-      strokeHose(cell * 0.2, "rgba(255,245,170,0.8)");
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.55)";
+      ctx.shadowBlur = cell * 0.35;
+      ctx.shadowOffsetY = cell * 0.12;
+      strokeHose(cell * 0.8, "#7a4f00");
+      ctx.restore();
+      strokeHose(cell * 0.64, dead ? "#d0a000" : "#ffc400");
+      strokeHose(cell * 0.4, dead ? "#e0b400" : "#ffd84a");
+      strokeHose(cell * 0.14, "rgba(255,250,200,0.85)");
+      // hose ribs
+      ctx.strokeStyle = "rgba(140,90,0,0.55)";
+      ctx.lineWidth = Math.max(1, cell * 0.07);
+      for (let i = 1; i < pts.length; i++) {
+        const p = pts[i];
+        const q = pts[i - 1];
+        if (Math.abs(p.x - q.x) > cell * 1.5 || Math.abs(p.y - q.y) > cell * 1.5) continue;
+        const ang = Math.atan2(p.y - q.y, p.x - q.x) + Math.PI / 2;
+        const mx = (p.x + q.x) / 2;
+        const my = (p.y + q.y) / 2;
+        ctx.beginPath();
+        ctx.moveTo(mx + Math.cos(ang) * cell * 0.3, my + Math.sin(ang) * cell * 0.3);
+        ctx.lineTo(mx - Math.cos(ang) * cell * 0.3, my - Math.sin(ang) * cell * 0.3);
+        ctx.stroke();
+      }
+      // brass connector at the tail
+      const tail = pts[pts.length - 1];
+      ctx.fillStyle = "#c9a227";
+      ctx.strokeStyle = "#6b5200";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(tail.x, tail.y, cell * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fff3b0";
+      ctx.beginPath();
+      ctx.arc(tail.x - cell * 0.08, tail.y - cell * 0.08, cell * 0.08, 0, Math.PI * 2);
+      ctx.fill();
 
       // nozzle
       const h = pts[0];
@@ -297,6 +362,26 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      for (const r of rings) {
+        ctx.globalAlpha = Math.max(0, r.life);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = cell * 0.12 * r.life;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, cell * (0.4 + (1 - r.life) * 1.1), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const tx of texts) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, tx.life * 1.5));
+        ctx.font = `700 ${cell * 0.75}px ${FONT}`;
+        ctx.textAlign = "center";
+        ctx.lineWidth = cell * 0.16;
+        ctx.strokeStyle = "rgba(0,0,0,0.75)";
+        const ty = tx.y - (1 - tx.life) * cell * 1.2;
+        ctx.strokeText(`+${SNAKE_POINTS}`, tx.x, ty);
+        ctx.fillStyle = "#ffd500";
+        ctx.fillText(`+${SNAKE_POINTS}`, tx.x, ty);
+      }
+      ctx.globalAlpha = 1;
       if (dead) {
         ctx.fillStyle = "rgba(255,60,60,0.18)";
         roundRect(0, 0, size, size, 16);
@@ -320,6 +405,10 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
         p.life -= dt / 500;
       }
       for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
+      for (const r of rings) r.life -= dt / 400;
+      for (let i = rings.length - 1; i >= 0; i--) if (rings[i].life <= 0) rings.splice(i, 1);
+      for (const tx of texts) tx.life -= dt / 800;
+      for (let i = texts.length - 1; i >= 0; i--) if (texts[i].life <= 0) texts.splice(i, 1);
       try {
         draw(now, Math.min(1, acc / stepMs));
       } catch (err) {
@@ -379,7 +468,7 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
       >
         <canvas ref={canvasRef} data-testid="snake-canvas" className="rounded-2xl border-2 border-brand/70 shadow-[0_0_30px_rgba(255,213,0,0.15)]" />
       </div>
-      <div className="mt-3 grid grid-cols-3 grid-rows-2 gap-x-3 gap-y-1">
+      <div className="mt-3 grid grid-cols-3 grid-rows-2 gap-x-3 gap-y-1" data-nosound>
         <div />
         <DirButton d={DIRS.up} label={t.play.up} rot={0} onTurn={turn} />
         <div />

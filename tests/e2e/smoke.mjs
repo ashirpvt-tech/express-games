@@ -75,6 +75,19 @@ await step("name is remembered across reloads (Android)", async () => {
   assert.ok((await android.page.textContent("main")).includes("Android Anna"));
 });
 
+await step("Sound toggle switches off/on and is remembered", async () => {
+  const { page } = android;
+  const toggle = page.getByTestId("sound-toggle");
+  assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+  await page.reload();
+  await page.waitForTimeout(400);
+  assert.equal(await page.getByTestId("sound-toggle").getAttribute("aria-pressed"), "false");
+  await page.getByTestId("sound-toggle").click();
+  assert.equal(await page.getByTestId("sound-toggle").getAttribute("aria-pressed"), "true");
+});
+
 let bubbleScore1 = 0;
 await step("Bubble Pop: tap bubbles, score saved (Android touch)", async () => {
   await startGame(android.page, "bubble");
@@ -95,6 +108,7 @@ await step("Bubble Pop: restart + network error on submit shows retry", async ()
   await android.page.getByRole("button", { name: "Try again" }).click();
   bubbleScore2 = await waitSaved(android.page);
   assert.equal(bubbleScore2, 0);
+  assert.equal(await android.page.$("[data-testid=new-best]"), null, "a 0 score must not be a new best");
 });
 
 await step("Leaderboard keeps the best attempt, not the latest", async () => {
@@ -113,7 +127,19 @@ await step("Interior Clean: swipe cleans every area, completion bonus (iPhone)",
   const { page } = iphone;
   await startGame(page, "interior");
   await page.waitForTimeout(300);
-  const box = await page.locator("[data-testid=interior-canvas]").boundingBox();
+  let box = await page.locator("[data-testid=interior-canvas]").boundingBox();
+  // scrub a bit, then restart: the new round starts from 0
+  await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.55, { steps: 8 });
+  await page.mouse.up();
+  assert.ok(Number(await page.textContent("[data-testid=live-score]")) > 0, "scrubbing should score");
+  await page.getByRole("button", { name: "Restart" }).click();
+  await page.waitForSelector("[data-testid=countdown]", { timeout: 10000 });
+  await page.waitForSelector("[data-testid=interior-canvas]", { timeout: 10000 });
+  assert.equal(Number(await page.textContent("[data-testid=live-score]")), 0);
+  await page.waitForTimeout(300);
+  box = await page.locator("[data-testid=interior-canvas]").boundingBox();
   for (let pass = 0; pass < 2 && !(await page.$("[data-testid=final-score]")); pass++) {
     for (let y = 0.1; y <= 0.97; y += 0.03) {
       await page.mouse.move(box.x + box.width * 0.02, box.y + box.height * y);
@@ -125,6 +151,8 @@ await step("Interior Clean: swipe cleans every area, completion bonus (iPhone)",
   }
   const score = await waitSaved(page);
   assert.ok(score >= 1050, `expected completion bonus, got ${score}`);
+  await page.waitForSelector("[data-testid=new-best]", { timeout: 3000 });
+  assert.ok((await page.textContent("[data-testid=rank]")).includes("#"));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/result-interior.png` });
 });
 

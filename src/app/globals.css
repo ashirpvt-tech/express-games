@@ -119,6 +119,72 @@ body {
   animation: shimmer 4s linear infinite;
 }
 
+/* Shine sweep across the primary buttons */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: btn-shine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes btn-shine {
+  0%, 55% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+
+@keyframes score-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); color: #fff; }
+  100% { transform: scale(1); }
+}
+
+@keyframes countdown-ring {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 276.5; }
+}
+@keyframes countdown-burst {
+  0% { box-shadow: 0 0 0 0 rgb(255 213 0 / 0.55); }
+  100% { box-shadow: 0 0 0 40px rgb(255 213 0 / 0); }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--color-brand), 0 0 20px rgb(255 213 0 / 0.25); }
+  50% { box-shadow: 0 0 0 2px var(--color-brand), 0 0 40px rgb(255 213 0 / 0.55); }
+}
+.animate-glow { animation: glow-pulse 1.6s ease-in-out infinite; }
+
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-5px) rotate(-3deg); }
+}
+.animate-float { animation: float-soft 3.4s ease-in-out infinite; }
+
+@keyframes rays-spin { to { transform: rotate(360deg); } }
+
+@keyframes burst-out {
+  0% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(0.3); opacity: 0; }
+}
+
+@keyframes banner-in {
+  0% { transform: scale(0.3) rotate(-8deg); opacity: 0; }
+  60% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-2deg); }
+}
+
+/* Water caustics used behind screens */
+.water-glow {
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 100%, rgb(47 155 255 / 0.22), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 85% 100%, rgb(34 211 238 / 0.2), transparent 70%);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bubble, .animate-bob, .shimmer-text { animation: none; }
+  .bubble, .animate-bob, .shimmer-text, .btn-shine::after, .animate-glow, .animate-float { animation: none; }
 }

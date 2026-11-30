@@ -1,17 +1,38 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { GameId } from "@/lib/games";
 import { t } from "@/i18n";
 import { Foam } from "./Bubbles";
 import { TrophyIcon } from "./Art";
+import { Logo } from "./Logo";
 import type { EndReason, SubmitState } from "./GameScreen";
 
-const CONFETTI = Array.from({ length: 18 }, (_, i) => ({
+const COLORS = ["#ffd500", "#22d3ee", "#ffffff", "#f472b6", "#2f9bff", "#a3e635"];
+const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
   left: (i * 37) % 100,
-  delay: (i % 6) * 0.25,
-  color: ["#ffd500", "#22d3ee", "#ffffff", "#f472b6", "#2f9bff"][i % 5],
-  dur: 2.4 + (i % 4) * 0.4,
+  delay: (i % 7) * 0.22,
+  color: COLORS[i % COLORS.length],
+  dur: 2.2 + (i % 4) * 0.45,
+  w: 6 + (i % 3) * 3,
 }));
+const BURST = Array.from({ length: 16 }, (_, i) => ({ a: (360 / 16) * i, d: 90 + (i % 3) * 30, color: COLORS[i % COLORS.length] }));
+
+function useCountUp(target: number, ms = 900) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      setV(Math.round(target * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
 
 export function ResultView({
   gameId,
@@ -28,43 +49,105 @@ export function ResultView({
   onRetrySubmit: () => void;
   onPlayAgain: () => void;
 }) {
-  const title = reason === "crash" ? t.result.gameOver : score > 0 ? t.result.greatJob : t.result.timeUp;
+  const shown = useCountUp(score);
+  const newBest = submit.kind === "saved" && submit.isNewBest;
+  const title =
+    reason === "crash" ? t.result.gameOver : reason === "complete" ? t.result.allClean : score > 0 ? t.result.greatJob : t.result.timeUp;
+
   return (
-    <div className="relative flex flex-1 flex-col items-center overflow-hidden px-6 text-center">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        {score > 0 &&
-          CONFETTI.map((c, i) => (
+    <div
+      className="relative flex flex-1 flex-col items-center overflow-y-auto overflow-x-hidden px-6 text-center [&>*]:shrink-0"
+      style={{ touchAction: "pan-y" }}
+    >
+      {/* celebration */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {(score > 0 || newBest) &&
+          CONFETTI.slice(0, newBest ? 26 : 14).map((c, i) => (
             <span
               key={i}
-              className="absolute top-0 block h-3 w-2 rounded-sm"
-              style={{ left: `${c.left}%`, background: c.color, animation: `confetti-fall ${c.dur}s ${c.delay}s ease-in both` }}
+              className="absolute top-0 block rounded-sm"
+              style={{
+                left: `${c.left}%`,
+                width: c.w,
+                height: c.w * 1.4,
+                background: c.color,
+                animation: `confetti-fall ${c.dur}s ${c.delay}s ease-in ${newBest ? 2 : 1} both`,
+              }}
             />
           ))}
       </div>
 
-      <div className="relative mt-4 grid h-28 w-28 place-items-center rounded-full bg-[radial-gradient(circle,rgba(255,213,0,0.35),transparent_70%)]">
-        <TrophyIcon className="animate-pop-in h-20 w-20 text-brand drop-shadow-[0_4px_12px_rgba(255,213,0,0.6)]" />
+      <Logo className="relative mt-1 w-32 opacity-95" />
+      <div className="relative mt-1 grid h-28 w-28 place-items-center">
+        <div
+          aria-hidden
+          className={`absolute -inset-6 rounded-full ${newBest ? "opacity-100" : "opacity-50"}`}
+          style={{
+            background: "repeating-conic-gradient(rgba(255,213,0,0.28) 0 10deg, transparent 10deg 24deg)",
+            maskImage: "radial-gradient(circle, #000 30%, transparent 70%)",
+            WebkitMaskImage: "radial-gradient(circle, #000 30%, transparent 70%)",
+            animation: "rays-spin 12s linear infinite",
+          }}
+        />
+        <div className="absolute inset-2 rounded-full bg-[radial-gradient(circle,rgba(255,213,0,0.35),transparent_70%)]" />
+        <TrophyIcon className="animate-pop-in relative h-[72px] w-[72px] text-brand drop-shadow-[0_4px_12px_rgba(255,213,0,0.6)]" />
+        {newBest && (
+          <div aria-hidden className="absolute left-1/2 top-1/2">
+            {BURST.map((b, i) => (
+              <span
+                key={i}
+                className="absolute block h-2.5 w-2.5 rounded-full"
+                style={{ background: b.color, ["--a" as string]: `${b.a}deg`, ["--d" as string]: `${b.d}px`, animation: "burst-out 0.9s ease-out both" }}
+              />
+            ))}
+          </div>
+        )}
       </div>
-      <h2 className="relative mt-1 text-4xl font-bold">{title}</h2>
+      <h2 className="relative text-4xl font-bold drop-shadow-[0_3px_0_rgba(0,0,0,0.6)]">{title}</h2>
+      {reason === "crash" && <p className="relative text-white/70">{t.result.crashed}</p>}
 
-      <div className="relative mt-5 w-full max-w-[260px] rounded-[28px] border-[3px] border-brand px-6 py-3 glow-yellow">
+      <div className={`relative mt-4 w-full max-w-[270px] rounded-[28px] border-[3px] border-brand bg-black/40 px-6 py-3 ${newBest ? "animate-glow" : "glow-yellow"}`}>
         <div className="text-lg text-white/80">{t.result.yourScore}</div>
-        <div data-testid="final-score" className="animate-pop-in text-6xl font-bold tabular-nums text-brand">
-          {score}
+        <div aria-hidden className="text-6xl font-bold tabular-nums text-brand drop-shadow-[0_0_18px_rgba(255,213,0,0.45)]">
+          {shown}
         </div>
+        <span data-testid="final-score" className="sr-only">
+          {score}
+        </span>
+        {newBest && (
+          <div
+            data-testid="new-best"
+            className="absolute -right-4 -top-5 rounded-full bg-gradient-to-r from-pink-500 via-fuchsia-500 to-aqua px-3 py-1 text-sm font-bold uppercase tracking-wide text-white shadow-lg"
+            style={{ animation: "banner-in 0.6s 0.2s cubic-bezier(0.2,0.9,0.3,1.3) both" }}
+          >
+            ★ {t.result.newHighScore}
+          </div>
+        )}
       </div>
 
-      <div className="relative mt-4 min-h-[56px] text-lg" aria-live="polite">
-        {submit.kind === "saving" && <p className="text-white/70">{t.result.saving}</p>}
+      <div className="relative mt-3 min-h-[64px] w-full max-w-xs text-lg" aria-live="polite">
+        {submit.kind === "saving" && <p className="animate-pulse text-white/70">{t.result.saving}</p>}
         {submit.kind === "saved" && (
-          <div data-testid="saved">
-            <p className="font-semibold text-emerald-300">{submit.isNewBest ? `★ ${t.result.newBest}` : `✓ ${t.result.saved}`}</p>
+          <div data-testid="saved" className="animate-pop-in space-y-2">
             {submit.best && (
-              <p className="text-white/80">
-                {t.result.yourBest}: <span className="font-semibold text-brand">{submit.best.bestScore}</span> · {t.result.rank}{" "}
-                <span className="font-semibold text-brand">#{submit.best.rank}</span>
-              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-2 py-1.5">
+                  <div className="text-xs uppercase tracking-wide text-white/55">{t.result.yourBest}</div>
+                  <div className="text-xl font-bold text-brand tabular-nums">{submit.best.bestScore}</div>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-2 py-1.5" data-testid="rank">
+                  <div className="text-xs uppercase tracking-wide text-white/55">{t.result.leaderboardPos}</div>
+                  <div className="text-xl font-bold text-brand tabular-nums">#{submit.best.rank}</div>
+                </div>
+              </div>
             )}
+            <p className={`text-base font-semibold ${submit.isNewBest ? "text-emerald-300" : "text-white/75"}`}>
+              {submit.isNewBest
+                ? submit.previousBest !== null && submit.previousBest > 0
+                  ? `★ ${t.result.newBest} (${t.result.previousBest}: ${submit.previousBest})`
+                  : `★ ${submit.previousBest === null ? t.result.firstScore : t.result.newBest}`
+                : `✓ ${t.result.saved}`}
+            </p>
           </div>
         )}
         {submit.kind === "error" && (
@@ -81,22 +164,23 @@ export function ResultView({
         )}
       </div>
 
-      <div className="relative mt-2 w-full max-w-xs space-y-3">
-        <button type="button" onClick={onPlayAgain} className="btn-primary flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-xl font-bold">
+      <div className="relative mt-3 w-full max-w-xs space-y-3">
+        <button type="button" onClick={onPlayAgain} className="btn-primary btn-shine flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-xl font-bold">
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
             <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
           </svg>
           {t.result.playAgain}
         </button>
         <Link href="/games" className="btn-ghost flex w-full items-center justify-center gap-2 rounded-full py-3 text-lg font-semibold">
-          {t.result.backToGames}
+          {t.result.chooseAnother}
         </Link>
-        <Link href={`/leaderboard?game=${gameId}`} className="block py-2 text-lg font-medium text-brand underline-offset-4 active:underline">
-          🏆 {t.result.viewLeaderboard}
+        <Link href={`/leaderboard?game=${gameId}`} className="flex items-center justify-center gap-2 py-1.5 text-lg font-medium text-brand underline-offset-4 active:underline">
+          <TrophyIcon className="h-5 w-5" /> {t.result.viewLeaderboard}
         </Link>
       </div>
-      <div className="flex-1" />
-      <Foam className="relative -mx-6 h-12 w-[calc(100%+3rem)]" />
+      <div className="min-h-3 flex-1" />
+      <p className="relative pb-1 text-sm text-white/55">{t.result.thanks}</p>
+      <Foam className="relative -mx-6 h-10 w-[calc(100%+3rem)] shrink-0" />
     </div>
   );
 }

@@ -48,6 +48,15 @@ tests/
 public/waschengel-logo.webp   Official logo (background removed, artwork unchanged)
 ```
 
+## Sound
+
+`src/lib/client/sound.ts` is a small reusable sound system. All effects (clicks, countdown,
+collect, pop, wipe, combo, completion, new high score) are synthesised with the Web Audio API,
+so there are no audio files to download or license. Audio is only started inside a user
+gesture (iOS Safari / Chrome autoplay rules), the ON/OFF toggle (`components/Sound.tsx`) is
+remembered in `localStorage`, and a compressor keeps overlapping sounds soft.
+Note: on iPhones the hardware silent switch also mutes web audio.
+
 ## How scores are protected
 
 - The browser never talks to Supabase. Only the Next.js server does, with the service

@@ -1,3 +1,4 @@
+import { SoundToggle } from "./Sound";
 import Link from "next/link";
 
 export function BackArrow({ href, label }: { href: string; label: string }) {
@@ -15,7 +16,7 @@ export function ScreenHeader({ title, backHref, backLabel, right }: { title: str
     <header className="relative z-10 flex items-center gap-2 px-3 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2">
       <BackArrow href={backHref} label={backLabel} />
       <h1 className="flex-1 text-center text-2xl font-semibold text-brand">{title}</h1>
-      <div className="flex h-11 w-11 items-center justify-center">{right}</div>
+      <div className="flex h-11 min-w-11 items-center justify-center gap-2">{right ?? <SoundToggle />}</div>
     </header>
   );
 }
