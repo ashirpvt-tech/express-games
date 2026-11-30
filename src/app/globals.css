@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0a0a0b;
+  --color-coal: #141416;
+  --color-graphite: #1d1d21;
+  --color-line: #2b2b31;
+  --color-brand: #ffd500;
+  --color-brand-deep: #f5b800;
+  --color-foam: #f4f9ff;
+  --color-water: #2f9bff;
+  --color-aqua: #22d3ee;
+  --font-display: var(--font-fredoka), ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-ink);
+  color: #fff;
+  min-height: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font-display);
+}
+
+/* Game screens: no page scrolling, pinch zoom or text selection while playing */
+.no-scroll {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.glow-yellow {
+  box-shadow: 0 0 0 2px var(--color-brand), 0 0 24px rgb(255 213 0 / 0.25);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #ffe24d 0%, var(--color-brand) 45%, var(--color-brand-deep) 100%);
+  color: #111;
+  box-shadow: 0 6px 0 #a87d00, 0 10px 24px rgb(255 213 0 / 0.25);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.2s;
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #a87d00, 0 4px 10px rgb(255 213 0 / 0.2);
+}
+.btn-primary:disabled {
+  filter: grayscale(0.6) brightness(0.7);
+}
+
+.btn-ghost {
+  border: 2px solid var(--color-brand);
+  color: #fff;
+  background: rgb(255 213 0 / 0.04);
+  transition: transform 0.08s ease, background 0.2s;
+}
+.btn-ghost:active {
+  transform: scale(0.97);
+  background: rgb(255 213 0 / 0.12);
+}
+
+/* Floating soap bubbles */
+.bubble {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 28%, rgb(255 255 255 / 0.95) 0 8%, rgb(140 200 255 / 0.55) 22%, rgb(60 120 255 / 0.35) 55%, rgb(180 90 255 / 0.45) 78%, rgb(255 255 255 / 0.7) 100%);
+  box-shadow: inset 0 0 8px rgb(255 255 255 / 0.5), 0 0 12px rgb(80 170 255 / 0.35);
+  animation: float-up linear infinite;
+  pointer-events: none;
+}
+
+@keyframes float-up {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: translateY(-50vh) translateX(12px); }
+  90% { opacity: 1; }
+  100% { transform: translateY(-100vh) translateX(-8px); opacity: 0; }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.animate-bob { animation: bob 3s ease-in-out infinite; }
+
+@keyframes pop-in {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.animate-pop-in { animation: pop-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+
+@keyframes confetti-fall {
+  0% { transform: translateY(-10vh) rotate(0); opacity: 1; }
+  100% { transform: translateY(70vh) rotate(540deg); opacity: 0; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer-text {
+  background: linear-gradient(90deg, #ffd500 0%, #fff6b0 40%, #ffd500 60%, #ffb800 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble, .animate-bob, .shimmer-text { animation: none; }
+}
