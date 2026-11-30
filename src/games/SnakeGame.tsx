@@ -153,7 +153,8 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
     const drawItem = (it: Item, now: number) => {
       const cx = (it.x + 0.5) * cell;
       const cy = (it.y + 0.5) * cell + Math.sin(now / 300 + it.x) * cell * 0.06;
-      const s = cell * Math.min(1, (now - it.born) / 200);
+      // rAF timestamps can be slightly older than performance.now(): clamp so the size never goes negative
+      const s = cell * Math.max(0.05, Math.min(1, (now - it.born) / 200));
       ctx.save();
       ctx.translate(cx, cy);
       if (it.kind === "bubble") {
@@ -319,7 +320,11 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
         p.life -= dt / 500;
       }
       for (let i = particles.length - 1; i >= 0; i--) if (particles[i].life <= 0) particles.splice(i, 1);
-      draw(now, Math.min(1, acc / stepMs));
+      try {
+        draw(now, Math.min(1, acc / stepMs));
+      } catch (err) {
+        console.error(err); // never let a drawing glitch freeze the game
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
