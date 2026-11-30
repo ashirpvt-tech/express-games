@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameProps } from "@/components/GameScreen";
 import { SUDOKU_MAX_HINTS, boxOf, colOf, gridFromString, gridToString, rowOf, sees, solve, type Difficulty } from "./sudokuEngine";
 import { playSound } from "@/lib/client/sound";
-import { t } from "@/i18n";
+import { fill, useI18n } from "@/i18n";
 
 // WaschEngel Sudoku. The puzzle comes from the server (per session); the
 // finished grid, hints and mistakes are sent back and checked there.
@@ -14,6 +14,7 @@ import { t } from "@/i18n";
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export function SudokuGame({ setup, onEnd, onProof }: GameProps) {
+  const { t } = useI18n();
   const difficulty: Difficulty = setup?.kind === "sudoku" ? setup.difficulty : "easy";
   const puzzle = useMemo(() => (setup?.kind === "sudoku" ? gridFromString(setup.puzzle) : null) ?? new Array(81).fill(0), [setup]);
   const solution = useMemo(() => solve(puzzle) ?? puzzle, [puzzle]);
@@ -261,7 +262,7 @@ export function SudokuGame({ setup, onEnd, onProof }: GameProps) {
       <div ref={boxRef} className="relative grid min-h-0 flex-1 place-items-center">
         <div
           role="grid"
-          aria-label="Sudoku"
+          aria-label={t.sudoku.board}
           data-testid="sudoku-board"
           className="relative grid grid-cols-9 overflow-hidden rounded-xl border-[3px] border-ink bg-white shadow-[0_0_0_3px_#ffd500,0_10px_30px_rgba(0,0,0,0.5)]"
           style={{ width: size + 6, height: size + 6, visibility: size ? "visible" : "hidden" }}
@@ -287,7 +288,7 @@ export function SudokuGame({ setup, onEnd, onProof }: GameProps) {
                 data-cell={i}
                 data-given={given ? "1" : "0"}
                 aria-selected={isSel}
-                aria-label={`${t.sudoku.cell.replace("{r}", String(r + 1)).replace("{c}", String(c + 1))}: ${v || t.sudoku.empty}`}
+                aria-label={`${fill(t.sudoku.cell, { r: r + 1, c: c + 1 })}: ${v || t.sudoku.empty}`}
                 onClick={() => select(i)}
                 className={`relative grid place-items-center leading-none transition-colors duration-150 ${solved ? "sudoku-wave" : ""} ${
                   shake?.cell === i ? "sudoku-shake" : ""

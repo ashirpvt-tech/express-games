@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { GameId } from "@/lib/games";
-import { t } from "@/i18n";
+import { fill, useI18n } from "@/i18n";
 import { Foam } from "./Bubbles";
 import { TrophyIcon } from "./Art";
 import { Logo } from "./Logo";
@@ -52,6 +52,7 @@ export function ResultView({
   onRetrySubmit: () => void;
   onPlayAgain: () => void;
 }) {
+  const { t, num } = useI18n();
   const shown = useCountUp(score);
   const newBest = submit.kind === "saved" && submit.isNewBest;
   const title =
@@ -156,7 +157,7 @@ export function ResultView({
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-2xl border border-white/10 bg-white/5 px-2 py-1.5">
                   <div className="text-xs uppercase tracking-wide text-white/55">{t.result.yourBest}</div>
-                  <div className="text-xl font-bold text-brand tabular-nums">{submit.best.bestScore}</div>
+                  <div className="text-xl font-bold text-brand tabular-nums">{num(submit.best.bestScore)}</div>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/5 px-2 py-1.5" data-testid="rank">
                   <div className="text-xs uppercase tracking-wide text-white/55">{t.result.leaderboardPos}</div>
@@ -167,7 +168,7 @@ export function ResultView({
             <p className={`text-base font-semibold ${submit.isNewBest ? "text-emerald-300" : "text-white/75"}`}>
               {submit.isNewBest
                 ? submit.previousBest !== null && submit.previousBest > 0
-                  ? `★ ${t.result.newBest} (${t.result.previousBest}: ${submit.previousBest})`
+                  ? `★ ${fill(t.result.newBestWithPrevious, { n: num(submit.previousBest) })}`
                   : `★ ${submit.previousBest === null ? t.result.firstScore : t.result.newBest}`
                 : `✓ ${t.result.saved}`}
             </p>
@@ -176,7 +177,7 @@ export function ResultView({
         {submit.kind === "error" && (
           <div role="alert">
             <p className="text-red-300">
-              {t.result.saveFailed} {submit.message}
+              {t.result.saveFailed} {t.errors[submit.code] ?? t.errors.generic}
             </p>
             {submit.canRetry && (
               <button type="button" onClick={onRetrySubmit} className="mt-1 font-semibold text-brand underline underline-offset-4">

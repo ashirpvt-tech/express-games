@@ -25,6 +25,8 @@ async function step(name, fn) {
 
 async function newPlayer(browser, device, name) {
   const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: 1 });
+  // These tests check the English texts; German (the default) is covered by language.mjs.
+  await ctx.addInitScript(() => localStorage.setItem("we-lang", "en"));
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

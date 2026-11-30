@@ -4,7 +4,7 @@ import type { GameProps } from "@/components/GameScreen";
 import { ProgressBar } from "@/components/Hud";
 import { INTERIOR_POINTS } from "@/lib/games";
 import { playSound } from "@/lib/client/sound";
-import { t } from "@/i18n";
+import { fill, getT, useI18n } from "@/i18n";
 import { interiorScore, REGION_DONE } from "./interiorScoring";
 
 // Interior Cleaning Challenge: drag the sponge over the dirty dashboard,
@@ -39,6 +39,7 @@ type Particle = { kind: "foam" | "drop" | "sparkle"; x: number; y: number; vx: n
 type Label = { x: number; y: number; text: string; life: number };
 
 export function InteriorCleanGame({ onScore, onEnd, timeLeft }: GameProps) {
+  const { t } = useI18n();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [progress, setProgress] = useState(0);
@@ -648,7 +649,7 @@ export function InteriorCleanGame({ onScore, onEnd, timeLeft }: GameProps) {
               decay: 0.9,
               s: 0.7 + Math.random(),
             });
-          labels.push({ x: (rg.x + rg.w / 2) * W, y: (rg.y + rg.h / 2) * H, text: `+${INTERIOR_POINTS.regionCleanBonus} ${t.play.areaClean}`, life: 1 });
+          labels.push({ x: (rg.x + rg.w / 2) * W, y: (rg.y + rg.h / 2) * H, text: fill(getT().play.areaClean, { n: INTERIOR_POINTS.regionCleanBonus }), life: 1 });
           playSound("sparkle");
           if (navigator.vibrate) navigator.vibrate(30);
         }
@@ -919,9 +920,9 @@ export function InteriorCleanGame({ onScore, onEnd, timeLeft }: GameProps) {
         ctx.textAlign = "center";
         ctx.lineWidth = W * 0.012;
         ctx.strokeStyle = "rgba(0,0,0,0.75)";
-        ctx.strokeText(t.play.dragToClean, X(0.5), Y(0.66));
+        ctx.strokeText(getT().play.dragToClean, X(0.5), Y(0.66));
         ctx.fillStyle = "#fff";
-        ctx.fillText(t.play.dragToClean, X(0.5), Y(0.66));
+        ctx.fillText(getT().play.dragToClean, X(0.5), Y(0.66));
       }
       raf = requestAnimationFrame(frame);
     };

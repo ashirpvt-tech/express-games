@@ -4,16 +4,16 @@ import { useCallback, useEffect, useState } from "react";
 import { GAME_IDS, isGameId, type GameId } from "@/lib/games";
 import { api, ApiError, type LeaderboardEntry, type PlayerBest } from "@/lib/client/api";
 import { usePlayer } from "@/lib/client/player";
-import { locale, t } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { ScreenHeader } from "./ScreenHeader";
 import { Foam } from "./Bubbles";
 
 type Period = "week" | "all";
-type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ok"; entries: LeaderboardEntry[]; me: PlayerBest | null };
+type State = { kind: "loading" } | { kind: "error"; code: string } | { kind: "ok"; entries: LeaderboardEntry[]; me: PlayerBest | null };
 
 const MEDAL = ["from-yellow-300 to-amber-500", "from-zinc-200 to-zinc-400", "from-orange-300 to-orange-600"];
 
-function formatDate(iso: string) {
+function formatDate(iso: string, locale: string) {
   const d = new Date(iso);
   const sameDay = d.toDateString() === new Date().toDateString();
   return sameDay
@@ -24,6 +24,7 @@ function formatDate(iso: string) {
 export function LeaderboardView() {
   const params = useSearchParams();
   const router = useRouter();
+  const { t, locale, num } = useI18n();
   const { player, ready } = usePlayer();
   const initial = params.get("game");
   const [game, setGame] = useState<GameId>(isGameId(initial) ? initial : GAME_IDS[0]);
@@ -38,7 +39,7 @@ export function LeaderboardView() {
         setState({ kind: "ok", entries: res.entries, me: res.me });
       } catch (e) {
         const code = e instanceof ApiError ? e.code : "generic";
-        if (!quiet) setState({ kind: "error", message: t.errors[code] ?? t.leaderboard.error });
+        if (!quiet) setState({ kind: "error", code });
       }
     },
     [game, period, player?.playerId],
@@ -111,7 +112,7 @@ export function LeaderboardView() {
         )}
         {state.kind === "error" && (
           <div role="alert" className="rounded-2xl border border-red-400/40 bg-red-500/10 p-5 text-center">
-            <p className="text-red-200">{state.message}</p>
+            <p className="text-red-200">{t.errors[state.code] ?? t.leaderboard.error}</p>
             <button onClick={() => load()} className="mt-2 font-semibold text-brand underline underline-offset-4">
               {t.leaderboard.retry}
             </button>
@@ -137,9 +138,9 @@ export function LeaderboardView() {
                     {e.displayName}
                     {e.isMe && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-xs text-ink">{t.leaderboard.you}</span>}
                   </div>
-                  <div className="text-xs text-white/50">{formatDate(e.achievedAt)}</div>
+                  <div className="text-xs text-white/50">{formatDate(e.achievedAt, locale)}</div>
                 </div>
-                <span className="text-xl font-bold tabular-nums text-brand">{e.bestScore.toLocaleString(locale)}</span>
+                <span className="text-xl font-bold tabular-nums text-brand">{num(e.bestScore)}</span>
               </li>
             ))}
           </ol>
@@ -156,11 +157,11 @@ export function LeaderboardView() {
             {state.kind === "ok" && !state.me && <div className="text-xs text-white/60">{t.leaderboard.noScoreYet}</div>}
             {state.kind === "ok" && state.me && (
               <div className="text-xs text-white/60">
-                #{state.me.rank} · {formatDate(state.me.achievedAt)}
+                #{state.me.rank} · {formatDate(state.me.achievedAt, locale)}
               </div>
             )}
           </div>
-          <span className="text-2xl font-bold tabular-nums text-brand">{state.kind === "ok" && state.me ? state.me.bestScore.toLocaleString(locale) : "–"}</span>
+          <span className="text-2xl font-bold tabular-nums text-brand">{state.kind === "ok" && state.me ? num(state.me.bestScore) : "–"}</span>
         </div>
       )}
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { BUBBLE_POINTS } from "@/lib/games";
 import type { GameProps } from "@/components/GameScreen";
 import { playSound } from "@/lib/client/sound";
-import { t } from "@/i18n";
+import { fill as fillText, getT } from "@/i18n";
 import { Bubbles } from "@/components/Bubbles";
 
 // Bubble Pop Challenge: tap soap bubbles before they vanish.
@@ -102,7 +102,7 @@ export function BubblePopGame({ onScore, timeLeft }: GameProps) {
     const cy = b.y + b.size / 2;
     const add: Floater[] = [{ id: fid, x: cx, y: b.y, text: delta > 0 ? `+${delta}` : `${delta}`, good: delta > 0 }];
     if (combo.count >= 3 && b.kind !== "dirty") {
-      add.push({ id: ++idRef.current, x: cx, y: b.y - 34, text: `${t.play.combo} x${combo.count}!`, good: true, combo: true });
+      add.push({ id: ++idRef.current, x: cx, y: b.y - 34, text: fillText(getT().play.comboText, { n: combo.count }), good: true, combo: true });
       setTimeout(() => playSound("combo", combo.count), 60);
     }
     setFloaters((f) => [...f, ...add]);

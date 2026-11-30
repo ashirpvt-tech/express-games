@@ -4,7 +4,7 @@ import type { GameProps } from "@/components/GameScreen";
 import { MEMORY_ITEMS, MEMORY_MAX_FLIPS, MEMORY_SCORING } from "./memoryEngine";
 import { MEMORY_TINT, MemoryItemArt } from "@/components/MemoryArt";
 import { playSound } from "@/lib/client/sound";
-import { t } from "@/i18n";
+import { useI18n } from "@/i18n";
 
 // WaschEngel Memory Match: 4 x 4 cards, 8 pairs. The layout comes from the
 // server (per session); every accepted tap is logged and sent back as proof.
@@ -13,6 +13,7 @@ const MISMATCH_MS = 850;
 const CONFETTI_COLORS = ["#ffd500", "#22d3ee", "#ffffff", "#f472b6", "#2f9bff", "#a3e635"];
 
 export function MemoryMatchGame({ setup, onScore, onEnd, onProof, timeLeft }: GameProps) {
+  const { t } = useI18n();
   const layout = setup?.kind === "memory" ? setup.layout : [];
   const [open, setOpen] = useState<number[]>([]); // face-up, not yet matched
   const [matched, setMatched] = useState<boolean[]>(() => new Array(16).fill(false));

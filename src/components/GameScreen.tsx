@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { GAME_RULES, type GameId } from "@/lib/games";
 import { api, ApiError, type PlayerBest } from "@/lib/client/api";
 import { usePlayer } from "@/lib/client/player";
-import { t } from "@/i18n";
+import { useI18n } from "@/i18n";
+import { durationLabel } from "./GameCard";
 import { ScreenHeader } from "./ScreenHeader";
 import { RestartButton, ScorePill, TimerPill } from "./Hud";
 import { playSound } from "@/lib/client/sound";
@@ -46,7 +47,7 @@ type Phase =
 export type SubmitState =
   | { kind: "saving" }
   | { kind: "saved"; best: PlayerBest | null; isNewBest: boolean; previousBest: number | null }
-  | { kind: "error"; message: string; canRetry: boolean };
+  | { kind: "error"; code: string; canRetry: boolean };
 
 const ICONS = { memory_match: MemoryIcon, sudoku: SudokuIcon, snake: SnakeIcon, bubble: BubbleIcon, interior: SpongeIcon };
 
@@ -56,6 +57,7 @@ function defaultProof(setup: GameSetup): GameProof {
 
 export function GameScreen({ gameId }: { gameId: GameId }) {
   const router = useRouter();
+  const { t } = useI18n();
   const { player, ready, setPlayer } = usePlayer();
   const rules = GAME_RULES[gameId];
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
@@ -105,7 +107,7 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
         if (code === "invalid_player") setPlayer(null);
         setSubmit({
           kind: "error",
-          message: t.errors[code] ?? t.errors.generic,
+          code,
           canRetry: code === "network" || code === "db_error" || code === "server_error" || code === "generic",
         });
       }
@@ -185,7 +187,7 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
         setPlayer(null);
         return;
       }
-      setStartError(t.errors[code] ?? t.errors.generic);
+      setStartError(code);
       setPhase({ kind: "intro" });
       return;
     }
@@ -278,7 +280,7 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
               <circle cx="12" cy="13" r="8" />
               <path d="M12 9v4l2.5 2M9 2h6" />
             </svg>
-            {rules.durationSeconds >= 120 ? `${rules.durationSeconds / 60} ${t.select.minutes}` : `${rules.durationSeconds} ${t.select.seconds}`}
+            {durationLabel(t, gameId)}
           </div>
           {gameId === "sudoku" && (
             <div className="relative w-full max-w-xs" data-testid="difficulty-picker">
@@ -303,7 +305,7 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
           )}
           {startError && (
             <p role="alert" className="relative text-red-300">
-              {startError}
+              {t.errors[startError] ?? t.errors.generic}
             </p>
           )}
           <button
@@ -352,6 +354,7 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
 }
 
 function Countdown({ n }: { n: number }) {
+  const { t } = useI18n();
   return (
     <div className="absolute inset-0 grid place-items-center" data-testid="countdown">
       <div key={n} className="relative grid h-56 w-56 place-items-center">

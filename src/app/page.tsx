@@ -7,14 +7,16 @@ import { Bubbles, Foam } from "@/components/Bubbles";
 import { HeroCar, TrophyIcon } from "@/components/Art";
 import { GameCard } from "@/components/GameCard";
 import { SoundToggle } from "@/components/Sound";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { GAME_IDS, type GameId } from "@/lib/games";
 import { NAME_MAX, validateDisplayName } from "@/lib/validation";
 import { api, ApiError } from "@/lib/client/api";
 import { usePlayer } from "@/lib/client/player";
-import { t } from "@/i18n";
+import { useI18n } from "@/i18n";
 
 export default function Home() {
   const router = useRouter();
+  const { t } = useI18n();
   const { player, ready, setPlayer } = usePlayer();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -62,13 +64,16 @@ export default function Home() {
   }
 
   return (
-    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pt-[max(env(safe-area-inset-top),1.25rem)]">
+    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_at_top,rgba(255,213,0,0.18),transparent_65%)]" />
       <div className="water-glow pointer-events-none absolute inset-x-0 bottom-0 h-96" />
       <Bubbles />
-      <SoundToggle className="absolute right-4 top-[max(env(safe-area-inset-top),0.75rem)] z-10" />
+      <header className="relative z-10 -mx-1 flex items-center justify-between gap-2">
+        <LanguageSwitch />
+        <SoundToggle />
+      </header>
 
-      <Logo priority className="relative mx-auto mt-6 w-[78%] max-w-[310px] drop-shadow-[0_0_24px_rgba(255,213,0,0.25)]" />
+      <Logo priority className="relative mx-auto mt-3 w-[78%] max-w-[310px] drop-shadow-[0_0_24px_rgba(255,213,0,0.25)]" />
 
       <section className="relative mt-4 text-center">
         <h1 className="text-[44px] font-bold leading-[0.95] drop-shadow-[0_3px_0_rgba(0,0,0,0.6)]">

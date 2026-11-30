@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
 import { isSoundEnabled, playSound, setSoundEnabled, subscribeSound, unlockAudio } from "@/lib/client/sound";
-import { t } from "@/i18n";
+import { useI18n } from "@/i18n";
 
 /** Unlocks audio on the first touch/click and plays the button click sound. */
 export function SoundManager() {
@@ -31,6 +31,7 @@ export function useSoundEnabled() {
 
 export function SoundToggle({ className = "" }: { className?: string }) {
   const on = useSoundEnabled();
+  const { t } = useI18n();
   return (
     <button
       type="button"

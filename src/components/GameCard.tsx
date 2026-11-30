@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { GameId } from "@/lib/games";
 import { GAME_RULES, NEW_GAMES } from "@/lib/games";
-import { t } from "@/i18n";
+import { fill, useI18n, type Strings } from "@/i18n";
 import { BubbleIcon, SnakeIcon, SpongeIcon } from "./Art";
 import { MEMORY_TINT, MemoryIcon, MemoryItemArt, SudokuIcon } from "./MemoryArt";
 
@@ -36,12 +36,13 @@ const THEME: Record<GameId, { icon: typeof SnakeIcon; scene: string; tint: strin
   },
 };
 
-function durationLabel(id: GameId) {
+export function durationLabel(t: Strings, id: GameId) {
   const s = GAME_RULES[id].durationSeconds;
-  return s >= 120 ? `${s / 60} ${t.select.minutes}` : `${s}${t.select.seconds}`;
+  return s >= 120 ? fill(t.select.minutes, { n: s / 60 }) : fill(t.select.seconds, { n: s });
 }
 
 function NewBadge({ className = "" }: { className?: string }) {
+  const { t } = useI18n();
   return (
     <span
       data-testid="new-badge"
@@ -73,6 +74,7 @@ function Clock() {
 
 /** Big hero card used for the first game (Memory Match). */
 function FeaturedInner({ id }: { id: GameId }) {
+  const { t } = useI18n();
   const g = t.games[id];
   const fan = ["car", "bubbles", "sponge"] as const;
   return (
@@ -96,12 +98,12 @@ function FeaturedInner({ id }: { id: GameId }) {
       </div>
       <div className="relative flex items-end gap-3 px-1 pb-1">
         <div className="min-w-0 flex-1 text-left">
-          <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-brand/90">WaschEngel</div>
+          {!g.name.startsWith("WaschEngel") && <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-brand/90">WaschEngel</div>}
           <div className="text-[28px] font-bold leading-tight">{g.name}</div>
           <div className="text-[15px] leading-snug text-white/80">{g.short}</div>
           <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-xs font-medium text-brand">
             <Clock />
-            {durationLabel(id)}
+            {durationLabel(t, id)}
           </div>
         </div>
         <PlayButton big />
@@ -112,6 +114,7 @@ function FeaturedInner({ id }: { id: GameId }) {
 
 export function GameCard({ id, href, onClick, featured = false }: { id: GameId; href?: string; onClick?: () => void; featured?: boolean }) {
   const { icon: Icon, scene, tint } = THEME[id];
+  const { t } = useI18n();
   const g = t.games[id];
   const isNew = NEW_GAMES.includes(id);
   const inner = featured ? (
@@ -130,7 +133,7 @@ export function GameCard({ id, href, onClick, featured = false }: { id: GameId; 
         <div className="text-[15px] leading-snug text-white/75">{g.short}</div>
         <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-black/40 px-2 py-0.5 text-xs font-medium text-brand">
           <Clock />
-          {durationLabel(id)}
+          {durationLabel(t, id)}
         </div>
       </div>
       <PlayButton />

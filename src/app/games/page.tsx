@@ -10,9 +10,11 @@ import { TrophyIcon } from "@/components/Art";
 import { BackArrow } from "@/components/ScreenHeader";
 import { GAME_IDS } from "@/lib/games";
 import { usePlayer } from "@/lib/client/player";
-import { t } from "@/i18n";
+import { useI18n } from "@/i18n";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 
 export default function GamesPage() {
+  const { t } = useI18n();
   const { player, ready } = usePlayer();
   const router = useRouter();
 
@@ -29,7 +31,8 @@ export default function GamesPage() {
         <Logo className="mx-auto w-[70%] max-w-[260px]" />
         <SoundToggle />
       </div>
-      <h1 className="relative mt-5 text-center text-3xl font-semibold">{t.select.title}</h1>
+      <LanguageSwitch className="relative mx-auto mt-3" />
+      <h1 className="relative mt-4 text-center text-3xl font-semibold">{t.select.title}</h1>
       {player && (
         <p className="relative mt-1 text-center text-lg text-white/70">
           {t.select.hello}, <span className="font-semibold text-brand">{player.displayName}</span>!

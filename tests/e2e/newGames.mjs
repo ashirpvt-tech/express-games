@@ -39,6 +39,8 @@ const SOUND_PROBE = () => {
 async function newPlayer(browser, device, name, scale = 1) {
   const ctx = await browser.newContext({ ...devices[device], deviceScaleFactor: scale });
   await ctx.addInitScript(SOUND_PROBE);
+  // These tests check the English texts; German (the default) is covered by language.mjs.
+  await ctx.addInitScript(() => localStorage.setItem("we-lang", "en"));
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

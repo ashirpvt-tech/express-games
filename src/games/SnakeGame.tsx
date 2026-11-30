@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { SNAKE_POINTS } from "@/lib/games";
 import type { GameProps } from "@/components/GameScreen";
-import { t } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { playSound } from "@/lib/client/sound";
 
 // WaschEngel Snake: a cleaning hose that grows by collecting soap bubbles,
@@ -42,6 +42,7 @@ function DirButton({ d, label, rot, onTurn }: { d: Dir; label: string; rot: numb
 }
 
 export function SnakeGame({ onScore, onEnd }: GameProps) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const queueRef = useRef<Dir[]>([]);

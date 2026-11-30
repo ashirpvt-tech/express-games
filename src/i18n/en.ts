@@ -1,7 +1,13 @@
-// All user-facing text lives here. To add German later, copy this file to
-// de.ts, translate the values, and switch the export in src/i18n/index.ts.
+// English UI text. German (de.ts) is the default language and must have exactly
+// the same keys; the type in types.ts is taken from this file.
+// {placeholders} are filled in with fill() from src/i18n/index.ts.
 export const en = {
   brand: { tagline: "Wellness für Ihr Fahrzeug." },
+  language: {
+    label: "Language",
+    names: { de: "Deutsch", en: "English" } as Record<string, string>,
+    switchTo: "Switch language to {name}",
+  },
   home: {
     titleTop: "Express",
     titleBottom: "Games",
@@ -25,8 +31,8 @@ export const en = {
     hello: "Hi",
     bestLabel: "Best",
     leaderboard: "Leaderboard",
-    seconds: "s",
-    minutes: "min",
+    seconds: "{n}s",
+    minutes: "{n} min",
     play: "Play",
     newLabel: "NEW",
     featured: "Most popular",
@@ -84,6 +90,7 @@ export const en = {
     noHintsLeft: "No hints left",
     notRight: "Not quite right yet. Check your numbers!",
     cell: "Row {r}, column {c}",
+    board: "Sudoku grid",
     empty: "empty",
     solved: "Solved!",
     left: "left",
@@ -97,8 +104,8 @@ export const en = {
     getReady: "Get ready!",
     go: "GO!",
     restart: "Restart",
-    combo: "Combo",
-    areaClean: "Clean!",
+    areaClean: "+{n} Clean!",
+    comboText: "Combo x{n}!",
     dragToClean: "Drag the sponge to clean",
     hurry: "Hurry!",
     score: "Score",
@@ -130,6 +137,7 @@ export const en = {
     saving: "Saving your score…",
     saved: "Score saved!",
     newBest: "New personal best!",
+    newBestWithPrevious: "New personal best! (Previous best: {n})",
     yourBest: "Your best",
     rank: "Rank",
     saveFailed: "We couldn't save this score.",
@@ -138,7 +146,6 @@ export const en = {
     allClean: "Spotless!",
     crashed: "Ouch, you bit your hose!",
     newHighScore: "New High Score!",
-    previousBest: "Previous best",
     firstScore: "Your first score in this game!",
     leaderboardPos: "Leaderboard",
     notBest: "Your best is still",
@@ -167,6 +174,10 @@ export const en = {
     score: "Score",
     date: "Date",
     you: "You",
+  },
+  notFound: {
+    title: "Page not found",
+    home: "Back to WaschEngel Express Games",
   },
   errors: {
     rate_limited: "Too many attempts. Please wait a minute.",
