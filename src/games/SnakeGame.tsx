@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { SNAKE_POINTS } from "@/lib/games";
 import type { GameProps } from "@/components/GameScreen";
+import { t } from "@/i18n";
 
 // WaschEngel Snake: a cleaning hose that grows by collecting soap bubbles,
 // sponges and cleaning products. Walls wrap around; biting yourself ends the game.
@@ -20,6 +21,24 @@ const DIRS: Record<string, Dir> = {
   right: { x: 1, y: 0 },
 };
 const KINDS: ItemKind[] = ["bubble", "sponge", "spray", "soap"];
+
+function DirButton({ d, label, rot, onTurn }: { d: Dir; label: string; rot: number; onTurn: (d: Dir) => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        onTurn(d);
+      }}
+      className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-brand bg-brand/5 text-brand active:scale-95 active:bg-brand/25"
+    >
+      <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${rot}deg)` }}>
+        <path d="M12 19V5M6 11l6-6 6 6" />
+      </svg>
+    </button>
+  );
+}
 
 export function SnakeGame({ onScore, onEnd }: GameProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -342,22 +361,6 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
     touch.current = null;
   };
 
-  const Btn = ({ d, label, rot }: { d: Dir; label: string; rot: number }) => (
-    <button
-      type="button"
-      aria-label={label}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        turn(d);
-      }}
-      className="grid h-16 w-16 place-items-center rounded-full border-[3px] border-brand bg-brand/5 text-brand active:scale-95 active:bg-brand/25"
-    >
-      <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${rot}deg)` }}>
-        <path d="M12 19V5M6 11l6-6 6 6" />
-      </svg>
-    </button>
-  );
-
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
       <div
@@ -373,11 +376,11 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
       </div>
       <div className="mt-3 grid grid-cols-3 grid-rows-2 gap-x-3 gap-y-1">
         <div />
-        <Btn d={DIRS.up} label="Up" rot={0} />
+        <DirButton d={DIRS.up} label={t.play.up} rot={0} onTurn={turn} />
         <div />
-        <Btn d={DIRS.left} label="Left" rot={-90} />
-        <Btn d={DIRS.down} label="Down" rot={180} />
-        <Btn d={DIRS.right} label="Right" rot={90} />
+        <DirButton d={DIRS.left} label={t.play.left} rot={-90} onTurn={turn} />
+        <DirButton d={DIRS.down} label={t.play.down} rot={180} onTurn={turn} />
+        <DirButton d={DIRS.right} label={t.play.right} rot={90} onTurn={turn} />
       </div>
     </div>
   );

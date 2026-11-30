@@ -22,7 +22,7 @@ export function Bubbles({ className = "" }: { className?: string }) {
 /** Foam band for the bottom of screens. */
 export function Foam({ className = "" }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 400 60" preserveAspectRatio="none" className={`pointer-events-none w-full ${className}`}>
+    <svg aria-hidden viewBox="0 0 400 60" preserveAspectRatio="none" className={`pointer-events-none block ${className || "w-full"}`}>
       <defs>
         <linearGradient id="foamG" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffffff" />

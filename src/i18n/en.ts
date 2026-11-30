@@ -40,6 +40,10 @@ export const en = {
     back: "Back",
     cleaned: "Cleaned",
     starting: "Starting…",
+    up: "Up",
+    down: "Down",
+    left: "Left",
+    right: "Right",
   },
   result: {
     greatJob: "Great Job!",

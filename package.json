@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:db": "bash supabase/tests/run-local.sh",
+    "test:e2e": "node tests/e2e/smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
@@ -22,6 +24,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "5.9"
   }
 }
