@@ -41,7 +41,7 @@ test("every game has a German name and instructions", () => {
   assert.equal(de.games.sudoku.name, "WaschEngel Sudoku");
   assert.equal(de.games.snake.name, "WaschEngel Snake");
   assert.equal(de.games.bubble.name, "Seifenblasen-Challenge");
-  assert.equal(de.games.interior.name, "Innenraum-Reinigung");
+  assert.equal("interior" in de.games, false, "Interior Cleaning was removed");
 });
 
 test("error codes and breakdown keys are translated in both languages", () => {

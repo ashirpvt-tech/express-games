@@ -1,15 +1,14 @@
 # WaschEngel Express Games
 
 Mobile-first mini-game website for WaschEngel car wash customers. A customer scans
-the QR code, enters a display name, plays one of five games and lands on a shared
+the QR code, enters a display name, plays one of four games and lands on a shared
 leaderboard. No accounts, no app install.
 
 **Games (home screen order):** WaschEngel Memory Match (45 s, NEW), WaschEngel Sudoku
-(Easy/Medium/Hard, 10 min, NEW), WaschEngel Snake (60 s), Bubble Pop Challenge (30 s),
-Interior Cleaning Challenge (45 s). Game ids: `memory_match`, `sudoku`, `snake`, `bubble`, `interior`.
+(Easy/Medium/Hard, 10 min, NEW), WaschEngel Snake (60 s), Bubble Pop Challenge (30 s). Interior Cleaning was removed on 2026-12-01 (its old scores stay in the database). Game ids: `memory_match`, `sudoku`, `snake`, `bubble`.
 
 **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase Postgres · Vercel.
-Games are plain 2D: HTML5 Canvas (Snake, Interior) and CSS animations (Bubble Pop).
+Games are plain 2D: HTML5 Canvas (Snake) and CSS animations (Bubble Pop).
 
 ---
 
@@ -20,7 +19,7 @@ src/
   app/
     page.tsx                  Home: logo, welcome, name entry, game cards, leaderboard link
     games/page.tsx            Game selection
-    play/[game]/page.tsx      Game screen (memory_match | sudoku | snake | bubble | interior)
+    play/[game]/page.tsx      Game screen (memory_match | sudoku | snake | bubble)
     leaderboard/page.tsx      Leaderboards per game, This Week / All Time
     api/players/route.ts      POST  register display name -> player id + secret token
     api/sessions/route.ts     POST  start a game (server records the start time)
@@ -34,7 +33,7 @@ src/
     Logo.tsx, Art.tsx, Bubbles.tsx, GameCard.tsx, ScreenHeader.tsx
     MemoryArt.tsx             Memory card illustrations + menu icons (original SVG)
   games/
-    SnakeGame.tsx  BubblePopGame.tsx  InteriorCleanGame.tsx  interiorScoring.ts
+    SnakeGame.tsx  BubblePopGame.tsx
     MemoryMatchGame.tsx  memoryEngine.ts     Memory Match UI + layout/replay/scoring
     SudokuGame.tsx  sudokuEngine.ts          Sudoku UI + generator/solver/scoring
     verified.ts               Shared "server recomputes the score" logic (Memory, Sudoku)
@@ -107,7 +106,6 @@ progress bar, and each new level shows a "LEVEL UP" overlay.
 | Sudoku | half the empty cells filled | puzzle solved | (chosen puzzle difficulty) |
 | Snake | 60 | 150 | faster hose, 3 then 6 traffic cones (crash = game over) |
 | Bubble Pop | 150 | 350 | faster, shorter-lived, smaller bubbles, more dirty ones |
-| Interior Clean | 250 | 600 | smaller sponge |
 
 **Vouchers are issued only by the server.** After `submit_game_score` has accepted the
 score (and Memory/Sudoku were recomputed from the moves), `/api/scores` calls the database
@@ -142,7 +140,7 @@ To test on your phone on the same Wi-Fi: `npm run dev -- -H 0.0.0.0`, then open
 ### Tests
 
 ```bash
-npm test             # unit tests (name validation, score caps, interior scoring)
+npm test             # unit tests (name validation, score caps)
 npm run lint         # TypeScript type check
 
 # Database tests against a local Postgres (needs psql/createdb):

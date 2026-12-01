@@ -27,11 +27,11 @@ function perfectFlips(layout: number[]) {
 }
 
 // ------------------------------------------------------------------ order + ids
-test("home screen order: Memory Match, Sudoku, then the original three (ids unchanged)", () => {
-  assert.deepEqual(GAME_IDS, ["memory_match", "sudoku", "snake", "bubble", "interior"]);
+test("home screen order: Memory Match, Sudoku, Snake, Bubble Pop (Interior Cleaning removed)", () => {
+  assert.deepEqual(GAME_IDS, ["memory_match", "sudoku", "snake", "bubble"]);
   assert.equal(GAME_RULES.snake.durationSeconds, 60);
   assert.equal(GAME_RULES.bubble.maxScore, 1800);
-  assert.equal(GAME_RULES.interior.flatBonus, 900);
+  assert.equal("interior" in GAME_RULES, false);
 });
 
 // ------------------------------------------------------------------ Memory Match

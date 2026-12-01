@@ -134,10 +134,10 @@ const android = await newPlayer(browser, "Pixel 7", "Memory Mia", 2);
 
 await step("Home + game menu: Memory Match first (featured), Sudoku second, both NEW", async () => {
   const { page } = android;
-  const expected = ["memory_match", "sudoku", "snake", "bubble", "interior"];
+  const expected = ["memory_match", "sudoku", "snake", "bubble"];
   assert.deepEqual(await page.$$eval("main [data-game]", (els) => els.map((e) => e.dataset.game)), expected);
   const badges = await page.$$eval("main [data-game]", (els) => els.map((e) => !!e.querySelector("[data-testid=new-badge]")));
-  assert.deepEqual(badges, [true, true, false, false, false]);
+  assert.deepEqual(badges, [true, true, false, false]);
   const [first, second] = await page.$$eval("main [data-game]", (els) => els.slice(0, 2).map((e) => e.getBoundingClientRect().height));
   assert.ok(first > second * 1.5, `featured card should be bigger (${first} vs ${second})`);
   await shot(page, "1-game-menu");
@@ -416,11 +416,11 @@ await step("Global sound toggle silences the new games", async () => {
   assert.equal(await page.getAttribute("[data-testid=sound-toggle]", "aria-pressed"), "true");
 });
 
-await step("Five leaderboards, new games first, scores on the right board", async () => {
+await step("Four leaderboards, new games first, scores on the right board", async () => {
   const { page } = iphone;
   await page.goto(`${BASE}/leaderboard`);
   await page.waitForSelector("[role=tab]");
-  assert.deepEqual(await page.$$eval("[role=tab]", (t) => t.map((x) => x.dataset.tab)), ["memory_match", "sudoku", "snake", "bubble", "interior"]);
+  assert.deepEqual(await page.$$eval("[role=tab]", (t) => t.map((x) => x.dataset.tab)), ["memory_match", "sudoku", "snake", "bubble"]);
   assert.equal(await page.getAttribute("[data-tab=memory_match]", "aria-selected"), "true");
   const rows = async (game) => {
     await page.click(`[data-tab=${game}]`);
@@ -435,7 +435,7 @@ await step("Five leaderboards, new games first, scores on the right board", asyn
   assert.ok(sud.some((r) => r.includes("Sudoku Sam") && r.includes(sudokuScore.toLocaleString("en-GB"))), sud.join(" | "));
   assert.ok(!sud.some((r) => r.includes("Memory Mia")));
   await shot(page, "10-leaderboard-sudoku");
-  for (const g of ["snake", "bubble", "interior"]) {
+  for (const g of ["snake", "bubble"]) {
     const list = await rows(g);
     assert.ok(!list.some((r) => r.includes("Memory Mia") || r.includes("Sudoku Sam")), g);
   }

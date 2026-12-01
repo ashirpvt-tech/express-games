@@ -64,7 +64,7 @@ await step("Intro shows the Level 3 voucher promise and level rules", async () =
   assert.ok(banner.includes("Reach Level 3 and win a €5 car wash discount voucher!"), banner);
   assert.ok(banner.includes("Level 2 from 150 points") && banner.includes("Level 3 from 350 points"), banner);
   await shot(page, "1-intro-banner");
-  for (const g of ["snake", "interior", "memory_match", "sudoku"]) {
+  for (const g of ["snake", "memory_match", "sudoku"]) {
     await page.goto(`${BASE}/play/${g}`);
     assert.ok((await page.textContent("[data-testid=reward-banner]")).includes("Reach Level 3"), g);
   }

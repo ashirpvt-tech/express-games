@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { GameId } from "@/lib/games";
 import { GAME_RULES, NEW_GAMES } from "@/lib/games";
 import { fill, useI18n, type Strings } from "@/i18n";
-import { BubbleIcon, SnakeIcon, SpongeIcon } from "./Art";
+import { BubbleIcon, SnakeIcon } from "./Art";
 import { MEMORY_TINT, MemoryIcon, MemoryItemArt, SudokuIcon } from "./MemoryArt";
 
 // Each card gets its own little illustrated "scene" behind the game icon.
@@ -28,11 +28,6 @@ const THEME: Record<GameId, { icon: typeof SnakeIcon; scene: string; tint: strin
     icon: BubbleIcon,
     scene: "bg-[radial-gradient(circle_at_50%_110%,#1e6fd9,#0b2a55_55%,#0a0f1c)]",
     tint: "from-water/30 via-fuchsia-500/10 to-transparent",
-  },
-  interior: {
-    icon: SpongeIcon,
-    scene: "bg-[radial-gradient(circle_at_50%_100%,#0e7490,#0b3442_55%,#0b1416)]",
-    tint: "from-aqua/25 via-brand/10 to-transparent",
   },
 };
 

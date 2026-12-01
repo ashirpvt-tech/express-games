@@ -23,7 +23,6 @@ export const LEVEL_RULES: Record<GameId, LevelRule> = {
   sudoku: { measure: "progress", level2: 0.5, level3: 1 }, // half the empty cells, solved
   snake: { measure: "score", level2: 60, level3: 150 },
   bubble: { measure: "score", level2: 150, level3: 350 },
-  interior: { measure: "score", level2: 250, level3: 600 },
 };
 
 /**
@@ -35,7 +34,6 @@ export const REWARD_MIN_SCORE: Record<GameId, number> = {
   sudoku: 1,
   snake: 150,
   bubble: 350,
-  interior: 600,
 };
 
 export const REWARD_AMOUNT_EUR = 5;

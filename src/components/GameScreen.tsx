@@ -13,13 +13,12 @@ import { durationLabel } from "./GameCard";
 import { ScreenHeader } from "./ScreenHeader";
 import { RestartButton, ScorePill, TimerPill } from "./Hud";
 import { playSound } from "@/lib/client/sound";
-import { BubbleIcon, SnakeIcon, SpongeIcon } from "./Art";
+import { BubbleIcon, SnakeIcon } from "./Art";
 import { MemoryIcon, SudokuIcon } from "./MemoryArt";
 import { Bubbles } from "./Bubbles";
 import { ResultView } from "./ResultView";
 import { SnakeGame } from "@/games/SnakeGame";
 import { BubblePopGame } from "@/games/BubblePopGame";
-import { InteriorCleanGame } from "@/games/InteriorCleanGame";
 import { MemoryMatchGame } from "@/games/MemoryMatchGame";
 import { SudokuGame } from "@/games/SudokuGame";
 import { isVerifiedGame, scoreVerified, type BreakdownLine, type GameProof, type GameSetup } from "@/games/verified";
@@ -61,7 +60,7 @@ export type SubmitState =
   | { kind: "saved"; best: PlayerBest | null; isNewBest: boolean; previousBest: number | null; reward: RewardInfo | null }
   | { kind: "error"; code: string; canRetry: boolean };
 
-const ICONS = { memory_match: MemoryIcon, sudoku: SudokuIcon, snake: SnakeIcon, bubble: BubbleIcon, interior: SpongeIcon };
+const ICONS = { memory_match: MemoryIcon, sudoku: SudokuIcon, snake: SnakeIcon, bubble: BubbleIcon };
 
 function defaultProof(setup: GameSetup): GameProof {
   return setup.kind === "memory" ? { flips: [] } : { difficulty: setup.difficulty, grid: setup.puzzle, hints: 0, mistakes: 0 };
@@ -398,7 +397,6 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
               <>
                 {gameId === "snake" && <SnakeGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} level={level} />}
                 {gameId === "bubble" && <BubblePopGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} level={level} />}
-                {gameId === "interior" && <InteriorCleanGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} level={level} />}
                 {gameId === "memory_match" && setup && (
                   <MemoryMatchGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} setup={setup} onProof={onProof} level={level} />
                 )}

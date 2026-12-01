@@ -131,37 +131,18 @@ await step("Leaderboard keeps the best attempt, not the latest", async () => {
 
 // ---------------------------------------------------------------- iPhone
 const iphone = await newPlayer(browser, "iPhone 14", "iPhone Ida");
-await step("Interior Clean: swipe cleans every area, completion bonus (iPhone)", async () => {
+await step("Interior Cleaning is removed: not listed, page 404, API refuses it", async () => {
   const { page } = iphone;
-  await startGame(page, "interior");
-  await page.waitForTimeout(300);
-  let box = await page.locator("[data-testid=interior-canvas]").boundingBox();
-  // scrub a bit, then restart: the new round starts from 0
-  await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.5);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.55, { steps: 8 });
-  await page.mouse.up();
-  assert.ok(Number(await page.textContent("[data-testid=live-score]")) > 0, "scrubbing should score");
-  await page.getByRole("button", { name: "Restart" }).click();
-  await page.waitForSelector("[data-testid=countdown]", { timeout: 10000 });
-  await page.waitForSelector("[data-testid=interior-canvas]", { timeout: 10000 });
-  assert.equal(Number(await page.textContent("[data-testid=live-score]")), 0);
-  await page.waitForTimeout(300);
-  box = await page.locator("[data-testid=interior-canvas]").boundingBox();
-  for (let pass = 0; pass < 2 && !(await page.$("[data-testid=final-score]")); pass++) {
-    for (let y = 0.1; y <= 0.97; y += 0.03) {
-      await page.mouse.move(box.x + box.width * 0.02, box.y + box.height * y);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width * 0.98, box.y + box.height * y, { steps: 12 });
-      await page.mouse.up();
-      if (await page.$("[data-testid=final-score]")) break;
-    }
-  }
-  const score = await waitSaved(page);
-  assert.ok(score >= 1050, `expected completion bonus, got ${score}`);
-  await page.waitForSelector("[data-testid=new-best]", { timeout: 3000 });
-  assert.ok((await page.textContent("[data-testid=rank]")).includes("#"));
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/result-interior.png` });
+  await page.goto(`${BASE}/games`);
+  assert.equal(await page.$("[data-game=interior]"), null);
+  const r = await page.goto(`${BASE}/play/interior`);
+  assert.equal(r.status(), 404);
+  await page.goto(`${BASE}/leaderboard`);
+  await page.waitForSelector("[role=tab]");
+  assert.ok(!(await page.$$eval("[role=tab]", (t) => t.map((x) => x.dataset.tab))).includes("interior"));
+  const p = await (await fetch(BASE + "/api/players", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: "Old Game" }) })).json();
+  const s = await fetch(BASE + "/api/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ playerId: p.playerId, token: p.token, gameId: "interior" }) });
+  assert.equal(s.status, 400);
 });
 
 await step("Snake: D-pad + swipe controls, game ends and saves (iPhone)", async () => {
@@ -213,9 +194,9 @@ await step("API rejects cheating, replay, bad tokens and bad names", async () =>
 
 await step("Leaderboards are independent per game", async () => {
   const snakeRows = await leaderboardFor(iphone.page, "snake");
-  const interiorRows = await leaderboardFor(iphone.page, "interior", "week");
-  assert.ok(interiorRows.some((r) => r.includes("iPhone Ida")));
-  assert.ok(!interiorRows.some((r) => r.includes("Android Anna")));
+  const bubbleRows = await leaderboardFor(iphone.page, "bubble", "week");
+  assert.ok(bubbleRows.some((r) => r.includes("Android Anna")));
+  assert.ok(!bubbleRows.some((r) => r.includes("iPhone Ida")));
   assert.ok(!snakeRows.some((r) => r.includes("Android Anna")));
 });
 

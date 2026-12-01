@@ -35,7 +35,7 @@ await step("first visit opens in German, even with an English browser", async ()
   assert.equal(await page.getAttribute("html", "lang"), "de");
   assert.equal(await page.getAttribute("[data-lang=de]", "aria-checked"), "true");
   const text = await mainText(page);
-  for (const s of ["Los geht’s", "Wähle ein Spiel", "WaschEngel Memory", "WaschEngel Sudoku", "WaschEngel Snake", "Seifenblasen-Challenge", "Innenraum-Reinigung", "Bestenliste"]) {
+  for (const s of ["Los geht’s", "Wähle ein Spiel", "WaschEngel Memory", "WaschEngel Sudoku", "WaschEngel Snake", "Seifenblasen-Challenge", "Bestenliste"]) {
     assert.ok(text.includes(s), `missing "${s}"`);
   }
   assert.ok(text.includes("🇩🇪") && text.includes("Deutsch") && text.includes("🇬🇧") && text.includes("English"));
