@@ -3,7 +3,8 @@
 // layout it derived from the session id and computes the score itself).
 import { hashSeed, seededRandom, shuffleInPlace } from "../lib/seededRandom";
 
-export const MEMORY_ITEMS = ["car", "sponge", "spray", "cloth", "wheel", "bubbles", "bucket", "vacuum"] as const;
+// The eight WaschEngel team photos (public/memory/team-N.webp), one pair each.
+export const MEMORY_ITEMS = ["team1", "team2", "team3", "team4", "team5", "team6", "team7", "team8"] as const;
 export type MemoryItem = (typeof MEMORY_ITEMS)[number];
 
 export const MEMORY_CARDS = MEMORY_ITEMS.length * 2; // 4 x 4

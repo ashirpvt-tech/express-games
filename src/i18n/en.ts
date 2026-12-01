@@ -40,7 +40,7 @@ export const en = {
   games: {
     memory_match: {
       name: "Memory Match",
-      short: "Find all 8 car-wash pairs!",
+      short: "Find all 8 WaschEngel team pairs!",
       howTo: "Tap two cards to flip them. Find all 8 matching pairs: 100 points each, plus bonuses for speed and few moves.",
       completeTitle: "All pairs found!",
     },
@@ -58,16 +58,7 @@ export const en = {
     pairs: "Pairs",
     moves: "Moves",
     cardBack: "Hidden card",
-    items: {
-      car: "Car",
-      sponge: "Sponge",
-      spray: "Spray bottle",
-      cloth: "Microfiber cloth",
-      wheel: "Wheel",
-      bubbles: "Soap bubbles",
-      bucket: "Water bucket",
-      vacuum: "Vacuum cleaner",
-    } as Record<string, string>,
+    teamMember: "Team member {n}",
     match: "Match!",
     allFound: "All pairs found!",
   },

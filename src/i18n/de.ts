@@ -41,7 +41,7 @@ export const de: Strings = {
   games: {
     memory_match: {
       name: "WaschEngel Memory",
-      short: "Finde alle 8 Waschpaare!",
+      short: "Finde alle 8 WaschEngel-Teampaare!",
       howTo: "Tippe auf zwei Karten, um sie aufzudecken. Finde alle 8 Paare: 100 Punkte pro Paar, dazu Bonuspunkte für Tempo und wenige Züge.",
       completeTitle: "Alle Paare gefunden!",
     },
@@ -71,16 +71,7 @@ export const de: Strings = {
     pairs: "Paare",
     moves: "Züge",
     cardBack: "Verdeckte Karte",
-    items: {
-      car: "Auto",
-      sponge: "Schwamm",
-      spray: "Sprühflasche",
-      cloth: "Mikrofasertuch",
-      wheel: "Rad",
-      bubbles: "Seifenblasen",
-      bucket: "Wassereimer",
-      vacuum: "Staubsauger",
-    },
+    teamMember: "Teammitglied {n}",
     match: "Treffer!",
     allFound: "Alle Paare gefunden!",
   },

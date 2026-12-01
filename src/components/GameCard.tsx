@@ -4,7 +4,7 @@ import type { GameId } from "@/lib/games";
 import { GAME_RULES, NEW_GAMES } from "@/lib/games";
 import { fill, useI18n, type Strings } from "@/i18n";
 import { BubbleIcon, SnakeIcon, SpongeIcon } from "./Art";
-import { MEMORY_TINT, MemoryIcon, MemoryItemArt, SudokuIcon } from "./MemoryArt";
+import { MemoryIcon, MemoryItemArt, SudokuIcon } from "./MemoryArt";
 
 // Each card gets its own little illustrated "scene" behind the game icon.
 const THEME: Record<GameId, { icon: typeof SnakeIcon; scene: string; tint: string }> = {
@@ -76,7 +76,7 @@ function Clock() {
 function FeaturedInner({ id }: { id: GameId }) {
   const { t } = useI18n();
   const g = t.games[id];
-  const fan = ["car", "bubbles", "sponge"] as const;
+  const fan = ["team1", "team3", "team6"] as const;
   return (
     <>
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_0%,rgba(255,213,0,0.35),transparent_60%),radial-gradient(ellipse_at_0%_100%,rgba(34,211,238,0.25),transparent_60%)]" />
@@ -86,10 +86,10 @@ function FeaturedInner({ id }: { id: GameId }) {
         {fan.map((item, k) => (
           <div
             key={item}
-            className={`animate-float absolute h-[108px] w-[84px] rounded-2xl border-[3px] border-white bg-gradient-to-br ${MEMORY_TINT[item]} shadow-[0_8px_20px_rgba(0,0,0,0.55)]`}
+            className="animate-float absolute h-[108px] w-[84px] overflow-hidden rounded-2xl border-[3px] border-white bg-white shadow-[0_8px_20px_rgba(0,0,0,0.55)]"
             style={{ transform: `translateX(${(k - 1) * 70}px) rotate(${(k - 1) * 12}deg) translateY(${k === 1 ? -6 : 6}px)`, animationDelay: `${k * 0.4}s`, zIndex: k === 1 ? 2 : 1 }}
           >
-            <MemoryItemArt item={item} className="absolute inset-1.5" />
+            <MemoryItemArt item={item} className="absolute inset-0 h-full w-full" />
           </div>
         ))}
         <div className="absolute right-4 top-6 h-[64px] w-[50px] rotate-[18deg] rounded-xl border-2 border-brand bg-coal shadow-lg">
