@@ -40,7 +40,7 @@ export const en = {
   games: {
     memory_match: {
       name: "Memory Match",
-      short: "Find all 8 WaschEngel team pairs!",
+      short: "Find all 8 sports car pairs!",
       howTo: "Tap two cards to flip them. Find all 8 matching pairs: 100 points each, plus bonuses for speed and few moves.",
       completeTitle: "All pairs found!",
     },
@@ -58,7 +58,16 @@ export const en = {
     pairs: "Pairs",
     moves: "Moves",
     cardBack: "Hidden card",
-    teamMember: "Team member {n}",
+    cars: {
+      red: "Red supercar",
+      yellow: "Yellow GT",
+      blue: "Blue rally car",
+      green: "Green roadster",
+      orange: "Orange muscle car",
+      purple: "Purple hypercar",
+      formula: "Race car",
+      silver: "Silver electric coupé",
+    } as Record<string, string>,
     match: "Match!",
     allFound: "All pairs found!",
   },

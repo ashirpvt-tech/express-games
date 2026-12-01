@@ -41,7 +41,7 @@ export const de: Strings = {
   games: {
     memory_match: {
       name: "WaschEngel Memory",
-      short: "Finde alle 8 WaschEngel-Teampaare!",
+      short: "Finde alle 8 Sportwagen-Paare!",
       howTo: "Tippe auf zwei Karten, um sie aufzudecken. Finde alle 8 Paare: 100 Punkte pro Paar, dazu Bonuspunkte für Tempo und wenige Züge.",
       completeTitle: "Alle Paare gefunden!",
     },
@@ -71,7 +71,16 @@ export const de: Strings = {
     pairs: "Paare",
     moves: "Züge",
     cardBack: "Verdeckte Karte",
-    teamMember: "Teammitglied {n}",
+    cars: {
+      red: "Roter Supersportwagen",
+      yellow: "Gelber GT",
+      blue: "Blauer Rallyewagen",
+      green: "Grüner Roadster",
+      orange: "Oranges Muscle-Car",
+      purple: "Lila Hypercar",
+      formula: "Rennwagen",
+      silver: "Silbernes Elektro-Coupé",
+    },
     match: "Treffer!",
     allFound: "Alle Paare gefunden!",
   },

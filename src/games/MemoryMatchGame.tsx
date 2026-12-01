@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameProps } from "@/components/GameScreen";
 import { MEMORY_ITEMS, MEMORY_MAX_FLIPS, MEMORY_SCORING } from "./memoryEngine";
-import { MemoryItemArt } from "@/components/MemoryArt";
+import { MEMORY_TINT, MemoryItemArt } from "@/components/MemoryArt";
 import { playSound } from "@/lib/client/sound";
 import { useI18n } from "@/i18n";
 
@@ -130,7 +130,7 @@ export function MemoryMatchGame({ setup, onScore, onEnd, onProof, timeLeft }: Ga
                 data-card={i}
                 data-open={isOpen ? "1" : "0"}
                 data-matched={isMatched ? "1" : "0"}
-                aria-label={isOpen ? t.memory.teamMember.replace("{n}", String(item + 1)) : t.memory.cardBack}
+                aria-label={isOpen ? t.memory.cars[name] : t.memory.cardBack}
                 aria-pressed={isOpen}
                 onClick={() => tap(i)}
                 className={`flip-card relative aspect-square w-full ${done ? "memory-wave" : ""}`}
@@ -148,11 +148,11 @@ export function MemoryMatchGame({ setup, onScore, onEnd, onProof, timeLeft }: Ga
                   </span>
                   {/* face */}
                   <span
-                    className={`flip-face flip-front overflow-hidden rounded-[14%] border-[3px] bg-white ${
+                    className={`flip-face flip-front overflow-hidden rounded-[14%] border-[3px] bg-gradient-to-br ${MEMORY_TINT[name]} ${
                       isMatched ? "border-emerald-400 shadow-[0_0_16px_rgba(52,211,153,0.6)]" : "border-white shadow-[0_4px_0_rgba(0,0,0,0.6)]"
                     } ${missFlash.includes(i) ? "memory-miss" : ""} ${justMatched.includes(i) ? "memory-match" : ""}`}
                   >
-                    <MemoryItemArt item={name} className="absolute inset-0 h-full w-full" />
+                    <MemoryItemArt item={name} className="absolute inset-[6%] h-[88%] w-[88%]" />
                     {isMatched && (
                       <span className="absolute right-[4%] top-[4%] grid h-[24%] w-[24%] place-items-center rounded-full bg-emerald-400 text-[0.7em] font-bold text-ink shadow">
                         ✓
