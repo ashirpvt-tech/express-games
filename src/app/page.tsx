@@ -13,6 +13,7 @@ import { NAME_MAX, validateDisplayName } from "@/lib/validation";
 import { api, ApiError } from "@/lib/client/api";
 import { usePlayer } from "@/lib/client/player";
 import { useI18n } from "@/i18n";
+import { VoucherBanner } from "@/components/VoucherBanner";
 
 export default function Home() {
   const router = useRouter();
@@ -158,6 +159,7 @@ export default function Home() {
         </button>
       </form>
 
+      {ready && player && <VoucherBanner className="mt-5" />}
       <div className="relative mt-7 mb-3 flex items-center gap-3 text-sm font-semibold uppercase tracking-[0.2em] text-brand/90">
         <span className="h-px flex-1 bg-gradient-to-r from-transparent to-brand/50" />
         {t.select.title}

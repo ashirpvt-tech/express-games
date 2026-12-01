@@ -9,10 +9,11 @@ import { useI18n } from "@/i18n";
 // WaschEngel Memory Match: 4 x 4 cards, 8 pairs. The layout comes from the
 // server (per session); every accepted tap is logged and sent back as proof.
 
-const MISMATCH_MS = 850;
+/** How long a wrong pair stays visible, per level (shorter = harder). */
+const MISMATCH_MS = { 1: 850, 2: 650, 3: 480 } as const;
 const CONFETTI_COLORS = ["#ffd500", "#22d3ee", "#ffffff", "#f472b6", "#2f9bff", "#a3e635"];
 
-export function MemoryMatchGame({ setup, onScore, onEnd, onProof, timeLeft }: GameProps) {
+export function MemoryMatchGame({ setup, onScore, onEnd, onProof, timeLeft, level }: GameProps) {
   const { t } = useI18n();
   const layout = setup?.kind === "memory" ? setup.layout : [];
   const [open, setOpen] = useState<number[]>([]); // face-up, not yet matched
@@ -86,16 +87,17 @@ export function MemoryMatchGame({ setup, onScore, onEnd, onProof, timeLeft }: Ga
         }
       }, 320);
     } else {
+      const hold = MISMATCH_MS[level];
       later(() => {
         setMissFlash([a, b]);
         playSound("miss");
-      }, 420);
+      }, Math.min(420, hold - 200));
       later(() => {
         openRef.current = [];
         setOpen([]);
         setMissFlash([]);
         lockRef.current = false;
-      }, MISMATCH_MS);
+      }, hold);
     }
   }
 

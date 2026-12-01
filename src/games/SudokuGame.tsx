@@ -13,7 +13,7 @@ import { fill, useI18n } from "@/i18n";
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-export function SudokuGame({ setup, onEnd, onProof }: GameProps) {
+export function SudokuGame({ setup, onEnd, onProof, onProgress }: GameProps) {
   const { t } = useI18n();
   const difficulty: Difficulty = setup?.kind === "sudoku" ? setup.difficulty : "easy";
   const puzzle = useMemo(() => (setup?.kind === "sudoku" ? gridFromString(setup.puzzle) : null) ?? new Array(81).fill(0), [setup]);
@@ -52,6 +52,18 @@ export function SudokuGame({ setup, onEnd, onProof }: GameProps) {
   useEffect(() => () => {
     if (msgTimer.current) clearTimeout(msgTimer.current);
   }, []);
+
+  // Level progress: share of the empty cells filled in correctly.
+  useEffect(() => {
+    let blanks = 0;
+    let right = 0;
+    for (let i = 0; i < 81; i++) {
+      if (puzzle[i] !== 0) continue;
+      blanks++;
+      if (values[i] === solution[i]) right++;
+    }
+    onProgress?.(blanks ? right / blanks : 0);
+  }, [values, puzzle, solution, onProgress]);
 
   // Keep the proof for the server up to date.
   useEffect(() => {

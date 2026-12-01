@@ -18,12 +18,19 @@ const COMBO_WINDOW_MS = 900;
 // rainbow soap film colours for normal bubbles
 const HUES = [200, 190, 265, 320, 160, 215];
 
-function pickKind(): Kind {
+/** Per level: bubble life + spawn gap factors (lower = faster), dirty share, size, max on screen. */
+const LEVEL_SETTINGS = {
+  1: { life: 1, gap: 1, dirty: 0.16, size: 1, max: 7 },
+  2: { life: 0.84, gap: 0.84, dirty: 0.23, size: 0.94, max: 8 },
+  3: { life: 0.72, gap: 0.74, dirty: 0.3, size: 0.88, max: 9 },
+} as const;
+
+function pickKind(dirty: number): Kind {
   const r = Math.random();
-  return r < 0.1 ? "golden" : r < 0.26 ? "dirty" : "normal";
+  return r < 0.1 ? "golden" : r < 0.1 + dirty ? "dirty" : "normal";
 }
 
-export function BubblePopGame({ onScore, timeLeft }: GameProps) {
+export function BubblePopGame({ onScore, timeLeft, level }: GameProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [floaters, setFloaters] = useState<Floater[]>([]);
@@ -34,6 +41,8 @@ export function BubblePopGame({ onScore, timeLeft }: GameProps) {
   const startRef = useRef(performance.now());
   const onScoreRef = useRef(onScore);
   onScoreRef.current = onScore;
+  const levelRef = useRef(level);
+  levelRef.current = level;
 
   // Spawner: gets faster as the clock runs down
   useEffect(() => {
@@ -42,13 +51,14 @@ export function BubblePopGame({ onScore, timeLeft }: GameProps) {
       const area = areaRef.current;
       const elapsed = (performance.now() - startRef.current) / 1000;
       const progress = Math.min(1, elapsed / 30);
+      const L = LEVEL_SETTINGS[levelRef.current];
       if (area) {
         const { width, height } = area.getBoundingClientRect();
-        const size = Math.round(Math.min(width, 420) * (0.17 + Math.random() * 0.07));
+        const size = Math.round(Math.min(width, 420) * (0.17 + Math.random() * 0.07) * L.size);
         const now = performance.now();
         setBubbles((list) => {
           const alive = list.filter((b) => !b.popped || now - b.born < b.life + 400);
-          if (alive.filter((b) => !b.popped).length >= 7) return alive;
+          if (alive.filter((b) => !b.popped).length >= L.max) return alive;
           // avoid heavy overlap with live bubbles
           let x = 0;
           let y = 0;
@@ -59,11 +69,11 @@ export function BubblePopGame({ onScore, timeLeft }: GameProps) {
           }
           return [
             ...alive,
-            { id: ++idRef.current, x, y, size, kind: pickKind(), born: now, life: 1700 - progress * 650, popped: false, hue: HUES[idRef.current % HUES.length] },
+            { id: ++idRef.current, x, y, size, kind: pickKind(L.dirty), born: now, life: (1700 - progress * 650) * L.life, popped: false, hue: HUES[idRef.current % HUES.length] },
           ];
         });
       }
-      timer = setTimeout(spawn, 620 - progress * 300);
+      timer = setTimeout(spawn, (620 - progress * 300) * L.gap);
     };
     spawn();
     return () => clearTimeout(timer);

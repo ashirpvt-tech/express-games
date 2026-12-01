@@ -26,7 +26,9 @@ export type SoundName =
   | "select"
   | "place"
   | "wrong"
-  | "solved";
+  | "solved"
+  | "levelup"
+  | "jackpot";
 
 const STORAGE_KEY = "we-sound";
 const VOLUME = 0.32;
@@ -149,6 +151,21 @@ const NOTE = (semi: number) => 523.25 * 2 ** (semi / 12); // C5 based
 // ---------------------------------------------------------------- the sounds
 
 const SOUNDS: Record<SoundName, (v: number) => void> = {
+  levelup: (v) => {
+    // rising "power up" sweep + chord, a step higher for each level
+    const up = Math.max(0, Math.min(v, 3) - 1) * 2;
+    hiss(0, 0.35, { freq: 800, q: 1.5, gain: 0.1, sweepTo: 5000 });
+    [0, 4, 7, 12].forEach((s, i) => tone(NOTE(s + up), 0.05 + i * 0.07, 0.22, { type: "square", gain: 0.09 }));
+    tone(NOTE(19 + up), 0.33, 0.45, { type: "triangle", gain: 0.3 });
+    tone(NOTE(24 + up), 0.33, 0.45, { type: "sine", gain: 0.14 });
+  },
+  jackpot: () => {
+    // winner fanfare with coin sparkles
+    const seq = [0, 4, 7, 12, 7, 12, 16, 19, 24];
+    seq.forEach((s, i) => tone(NOTE(s), i * 0.09, 0.22, { type: "triangle", gain: 0.3 }));
+    [0, 7, 12, 16].forEach((s) => tone(NOTE(s), 0.85, 0.9, { type: "triangle", gain: 0.14 }));
+    for (let k = 0; k < 8; k++) tone(NOTE(28 + (k % 4) * 3), 0.9 + k * 0.07, 0.12, { type: "sine", gain: 0.07 });
+  },
   click: () => {
     tone(1100, 0, 0.05, { type: "triangle", gain: 0.25, to: 700 });
   },

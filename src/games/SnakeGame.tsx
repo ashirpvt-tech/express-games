@@ -7,6 +7,7 @@ import { playSound } from "@/lib/client/sound";
 
 // WaschEngel Snake: a cleaning hose that grows by collecting soap bubbles,
 // sponges and cleaning products. Walls wrap around; biting yourself ends the game.
+// Levels: every level the hose gets faster and more traffic cones appear.
 
 const COLS = 15;
 const ROWS = 15;
@@ -22,6 +23,12 @@ const DIRS: Record<string, Dir> = {
   right: { x: 1, y: 0 },
 };
 const KINDS: ItemKind[] = ["bubble", "sponge", "spray", "soap"];
+/** Per level: speed factor (lower = faster), fastest step and number of cones. */
+const LEVEL_SETTINGS = {
+  1: { speed: 1, minStep: 95, cones: 0 },
+  2: { speed: 0.86, minStep: 84, cones: 3 },
+  3: { speed: 0.74, minStep: 72, cones: 6 },
+} as const;
 
 function DirButton({ d, label, rot, onTurn }: { d: Dir; label: string; rot: number; onTurn: (d: Dir) => void }) {
   return (
@@ -41,7 +48,7 @@ function DirButton({ d, label, rot, onTurn }: { d: Dir; label: string; rot: numb
   );
 }
 
-export function SnakeGame({ onScore, onEnd }: GameProps) {
+export function SnakeGame({ onScore, onEnd, level }: GameProps) {
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -50,6 +57,8 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
   const onEndRef = useRef(onEnd);
   onScoreRef.current = onScore;
   onEndRef.current = onEnd;
+  const levelRef = useRef(level);
+  levelRef.current = level;
 
   const turn = (d: Dir) => {
     const q = queueRef.current;
@@ -89,12 +98,35 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
     let grow = 0;
     let dead = false;
     const items: Item[] = [];
+    const cones: (Cell & { born: number })[] = [];
     const particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
     const rings: { x: number; y: number; life: number }[] = [];
     const texts: { x: number; y: number; life: number }[] = [];
     const FONT = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
 
-    const free = (x: number, y: number) => !snake.some((s) => s.x === x && s.y === y) && !items.some((i) => i.x === x && i.y === y);
+    const free = (x: number, y: number) =>
+      !snake.some((s) => s.x === x && s.y === y) && !items.some((i) => i.x === x && i.y === y) && !cones.some((c) => c.x === x && c.y === y);
+    // wrapped distance, so a cone never pops up right in front of the nozzle
+    const near = (a: Cell, b: Cell, d: number) => {
+      const dx = Math.min(Math.abs(a.x - b.x), COLS - Math.abs(a.x - b.x));
+      const dy = Math.min(Math.abs(a.y - b.y), ROWS - Math.abs(a.y - b.y));
+      return dx + dy <= d;
+    };
+    const addCone = () => {
+      for (let tries = 0; tries < 200; tries++) {
+        const x = Math.floor(Math.random() * COLS);
+        const y = Math.floor(Math.random() * ROWS);
+        if (!free(x, y) || near({ x, y }, snake[0], 4)) continue;
+        // keep cones apart so the board never gets blocked
+        if (cones.some((c) => near(c, { x, y }, 2))) continue;
+        cones.push({ x, y, born: performance.now() });
+        return;
+      }
+    };
+    const stepFor = () => {
+      const L = LEVEL_SETTINGS[levelRef.current];
+      return Math.max(L.minStep, Math.round((170 - snake.length * 3) * L.speed));
+    };
     const spawn = () => {
       for (let tries = 0; tries < 200; tries++) {
         const x = Math.floor(Math.random() * COLS);
@@ -114,6 +146,8 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
     let raf = 0;
 
     const step = () => {
+      if (cones.length < LEVEL_SETTINGS[levelRef.current].cones) addCone();
+      stepMs = stepFor();
       let next = queueRef.current.shift();
       while (next && ((next.x === -dir.x && next.y === -dir.y) || (next.x === dir.x && next.y === dir.y))) {
         next = queueRef.current.shift();
@@ -123,10 +157,11 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
       const head = snake[0];
       const nh = { x: (head.x + dir.x + COLS) % COLS, y: (head.y + dir.y + ROWS) % ROWS };
       const body = grow > 0 ? snake : snake.slice(0, -1);
-      if (body.some((s) => s.x === nh.x && s.y === nh.y)) {
+      const hitCone = cones.some((c) => c.x === nh.x && c.y === nh.y);
+      if (hitCone || body.some((s) => s.x === nh.x && s.y === nh.y)) {
         dead = true;
         if (navigator.vibrate) navigator.vibrate(120);
-        setTimeout(() => onEndRef.current(score, "crash"), 450);
+        setTimeout(() => onEndRef.current(score, "crash", { detail: hitCone ? "cone" : "self" }), 450);
         return;
       }
       snake = [nh, ...snake];
@@ -141,7 +176,7 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
         grow += 1;
         onScoreRef.current(score);
         playSound("collect", score / SNAKE_POINTS);
-        stepMs = Math.max(95, 170 - snake.length * 3);
+        stepMs = stepFor();
         const colors = ["#bfe6ff", "#ffffff", "#ffd500", "#22d3ee"];
         for (let k = 0; k < 14; k++) {
           const a = (Math.PI * 2 * k) / 14 + Math.random() * 0.3;
@@ -221,6 +256,57 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
       ctx.restore();
     };
 
+    const drawCone = (c: Cell & { born: number }, now: number) => {
+      const k = Math.max(0.05, Math.min(1, (now - c.born) / 350));
+      const pop = k < 1 ? 1 + Math.sin(k * Math.PI) * 0.35 : 1;
+      const s = cell * k * pop;
+      const cx = (c.x + 0.5) * cell;
+      const cy = (c.y + 0.5) * cell;
+      ctx.save();
+      ctx.translate(cx, cy);
+      // warning glow
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, cell * 0.8);
+      glow.addColorStop(0, `rgba(255,90,0,${0.28 + Math.sin(now / 200 + c.x) * 0.08})`);
+      glow.addColorStop(1, "rgba(255,90,0,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, cell * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      // base
+      ctx.fillStyle = "#3a2a20";
+      roundRect(-s * 0.42, s * 0.26, s * 0.84, s * 0.16, s * 0.05);
+      ctx.fill();
+      // cone body
+      ctx.fillStyle = "#ff6a00";
+      ctx.strokeStyle = "#7a2e00";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.08, -s * 0.42);
+      ctx.lineTo(s * 0.08, -s * 0.42);
+      ctx.lineTo(s * 0.32, s * 0.28);
+      ctx.lineTo(-s * 0.32, s * 0.28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // reflective stripes
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.15, -s * 0.15);
+      ctx.lineTo(s * 0.15, -s * 0.15);
+      ctx.lineTo(s * 0.2, 0);
+      ctx.lineTo(-s * 0.2, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.24, s * 0.1);
+      ctx.lineTo(s * 0.24, s * 0.1);
+      ctx.lineTo(s * 0.28, s * 0.2);
+      ctx.lineTo(-s * 0.28, s * 0.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
     const draw = (now: number, t: number) => {
       ctx.clearRect(0, 0, size, size);
       // board: wet wash-bay tiles
@@ -261,6 +347,8 @@ export function SnakeGame({ onScore, onEnd }: GameProps) {
         ctx.fill();
         drawItem(it, now);
       }
+
+      for (const c of cones) drawCone(c, now);
 
       // hose (interpolated between steps for smooth movement)
       const pts = snake.map((c, i) => {

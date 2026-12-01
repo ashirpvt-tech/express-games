@@ -11,6 +11,7 @@ import { BackArrow } from "@/components/ScreenHeader";
 import { GAME_IDS } from "@/lib/games";
 import { usePlayer } from "@/lib/client/player";
 import { useI18n } from "@/i18n";
+import { VoucherBanner } from "@/components/VoucherBanner";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 
 export default function GamesPage() {
@@ -38,6 +39,7 @@ export default function GamesPage() {
           {t.select.hello}, <span className="font-semibold text-brand">{player.displayName}</span>!
         </p>
       )}
+      <VoucherBanner className="mt-5" />
       <section className="relative mt-5 space-y-4">
         {GAME_IDS.map((id) => (
           <GameCard key={id} id={id} featured={id === "memory_match"} href={`/play/${id}`} />

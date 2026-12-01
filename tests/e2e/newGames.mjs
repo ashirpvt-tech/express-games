@@ -68,8 +68,17 @@ async function tap(page, selector) {
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-async function waitSaved(page) {
-  await page.waitForSelector("[data-testid=saved]", { timeout: 15000 });
+const winners = [];
+async function waitSaved(page, timeout = 15000) {
+  // A Level 3 run first shows the €5 voucher winner screen, then the result.
+  const first = await page.waitForSelector("[data-testid=saved], [data-testid=winner]", { timeout });
+  if ((await first.getAttribute("data-testid")) === "winner") {
+    const code = await page.textContent("[data-testid=reward-code]");
+    assert.match(code, /^WE-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    winners.push(code);
+    await page.click("[data-testid=winner-continue]");
+    await page.waitForSelector("[data-testid=saved]", { timeout: 5000 });
+  }
   return Number(await page.textContent("[data-testid=final-score]"));
 }
 

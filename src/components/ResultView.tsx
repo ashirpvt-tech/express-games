@@ -6,7 +6,9 @@ import { fill, useI18n } from "@/i18n";
 import { Foam } from "./Bubbles";
 import { TrophyIcon } from "./Art";
 import { Logo } from "./Logo";
-import type { EndReason, SubmitState } from "./GameScreen";
+import type { EndOpts, EndReason, SubmitState } from "./GameScreen";
+import { LEVEL_RULES, type Level } from "@/lib/levels";
+import { VoucherIcon } from "./Levels";
 import type { BreakdownLine } from "@/games/verified";
 
 const COLORS = ["#ffd500", "#22d3ee", "#ffffff", "#f472b6", "#2f9bff", "#a3e635"];
@@ -40,17 +42,23 @@ export function ResultView({
   score,
   reason,
   breakdown,
+  detail,
+  level,
   submit,
   onRetrySubmit,
   onPlayAgain,
+  onShowVoucher,
 }: {
   gameId: GameId;
   score: number;
   reason: EndReason;
   breakdown?: BreakdownLine[];
+  detail?: EndOpts["detail"];
+  level: Level;
   submit: SubmitState;
   onRetrySubmit: () => void;
   onPlayAgain: () => void;
+  onShowVoucher: () => void;
 }) {
   const { t, num } = useI18n();
   const shown = useCountUp(score);
@@ -114,7 +122,7 @@ export function ResultView({
         )}
       </div>
       <h2 className="relative text-4xl font-bold drop-shadow-[0_3px_0_rgba(0,0,0,0.6)]">{title}</h2>
-      {reason === "crash" && <p className="relative text-white/70">{t.result.crashed}</p>}
+      {reason === "crash" && <p className="relative text-white/70">{detail === "cone" ? t.result.crashedCone : t.result.crashed}</p>}
 
       <div className={`relative mt-4 w-full max-w-[270px] rounded-[28px] border-[3px] border-brand bg-black/40 px-6 py-3 ${newBest ? "animate-glow" : "glow-yellow"}`}>
         <div className="text-lg text-white/80">{t.result.yourScore}</div>
@@ -134,6 +142,8 @@ export function ResultView({
           </div>
         )}
       </div>
+
+      <RewardNotice gameId={gameId} score={score} level={level} submit={submit} onShowVoucher={onShowVoucher} />
 
       {breakdown && breakdown.length > 1 && (
         <dl className="relative mt-3 w-full max-w-[270px] space-y-0.5 rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-[15px]" data-testid="breakdown">
@@ -205,6 +215,72 @@ export function ResultView({
       <div className="min-h-3 flex-1" />
       <p className="relative pb-1 text-sm text-white/55">{t.result.thanks}</p>
       <Foam className="relative -mx-6 h-10 w-[calc(100%+3rem)] shrink-0" />
+    </div>
+  );
+}
+
+/** Level reached + voucher status under the score. */
+function RewardNotice({
+  gameId,
+  score,
+  level,
+  submit,
+  onShowVoucher,
+}: {
+  gameId: GameId;
+  score: number;
+  level: Level;
+  submit: SubmitState;
+  onShowVoucher: () => void;
+}) {
+  const { t, num } = useI18n();
+  const reward = submit.kind === "saved" ? submit.reward : null;
+  const rule = LEVEL_RULES[gameId];
+  let body: React.ReactNode = null;
+  if (reward?.status === "won" && reward.code) {
+    body = (
+      <button type="button" onClick={onShowVoucher} className="btn-primary flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-lg font-bold" data-testid="show-voucher">
+        <VoucherIcon className="h-6 w-9" /> {t.reward.showMine}
+      </button>
+    );
+  } else if (reward?.status === "already_won") {
+    body = (
+      <div className="space-y-1.5" data-testid="reward-already">
+        <p className="text-[15px] leading-snug text-white/85">{t.reward.alreadyWon}</p>
+        {reward.code && (
+          <Link href="/voucher" className="inline-flex items-center gap-1.5 font-semibold text-brand underline underline-offset-4">
+            <VoucherIcon className="h-5 w-8" /> {t.reward.showMine}
+          </Link>
+        )}
+      </div>
+    );
+  } else if (reward?.status === "limit_reached") {
+    body = <p className="text-[15px] leading-snug text-white/85">{t.reward.limit}</p>;
+  } else if (reward?.status === "error") {
+    body = <p className="text-[15px] leading-snug text-red-200">{t.reward.error}</p>;
+  } else if (level < 3 && submit.kind !== "saving") {
+    body = (
+      <p className="text-[15px] font-semibold leading-snug text-aqua" data-testid="reward-missed">
+        🎁 {rule.measure === "score" ? fill(t.levels.missedScore, { n: num(Math.max(0, rule.level3 - score)) }) : t.levels.missedSudoku}
+      </p>
+    );
+  }
+  return (
+    <div className="relative mt-3 w-full max-w-[290px] space-y-2" data-testid="result-level">
+      <div className="flex items-center justify-center gap-2">
+        <span className="text-sm uppercase tracking-wide text-white/60">{t.levels.reached}</span>
+        {([1, 2, 3] as Level[]).map((l) => (
+          <span
+            key={l}
+            className={`grid h-8 w-8 place-items-center rounded-full text-base font-extrabold ${
+              l <= level ? "bg-gradient-to-br from-brand to-orange-400 text-ink shadow-[0_0_12px_rgba(255,213,0,0.5)]" : "border border-white/20 text-white/35"
+            }`}
+          >
+            {l}
+          </span>
+        ))}
+      </div>
+      {body}
     </div>
   );
 }

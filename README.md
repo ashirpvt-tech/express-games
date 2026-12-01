@@ -95,6 +95,36 @@ Note: on iPhones the hardware silent switch also mutes web audio.
 
 ---
 
+## Levels and €5 voucher (Level 3)
+
+Every game has three levels (rules in `src/lib/levels.ts`). The intro screen says
+"Reach Level 3 and win a €5 car wash discount voucher!", the HUD shows the level and a
+progress bar, and each new level shows a "LEVEL UP" overlay.
+
+| Game | Level 2 | Level 3 (voucher) | Gets harder by |
+|---|---|---|---|
+| Memory Match | 300 (3 pairs) | 600 (6 pairs) | wrong pairs flip back faster |
+| Sudoku | half the empty cells filled | puzzle solved | (chosen puzzle difficulty) |
+| Snake | 60 | 150 | faster hose, 3 then 6 traffic cones (crash = game over) |
+| Bubble Pop | 150 | 350 | faster, shorter-lived, smaller bubbles, more dirty ones |
+| Interior Clean | 250 | 600 | smaller sponge |
+
+**Vouchers are issued only by the server.** After `submit_game_score` has accepted the
+score (and Memory/Sudoku were recomputed from the moves), `/api/scores` calls the database
+function `issue_reward`, which re-reads the stored score and compares it with `reward_rules`.
+Rules: one voucher per player and per device (httpOnly cookie) every 30 days, at most 15
+per IP per 24 h, valid for 30 days, code format `WE-XXXX-XXXX`. If issuing fails, the score
+is still saved. Players see their vouchers at `/voucher` (also a banner on home/games).
+
+**Staff page:** `/staff` (not linked anywhere). Log in with `STAFF_PIN`, type or paste the
+code, check it, then "Mark as redeemed". Redeeming is atomic, so a code can only be used
+once; 10 wrong PINs lock that IP for 15 minutes.
+
+Migration: `supabase/migrations/20261202000000_rewards.sql` (adds tables/functions only).
+Tests: `npm test`, `npm run test:db`, `npm run test:e2e:rewards`.
+
+---
+
 ## Local development
 
 ```bash

@@ -3,7 +3,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GAME_RULES, type GameId } from "@/lib/games";
-import { api, ApiError, type PlayerBest } from "@/lib/client/api";
+import { api, ApiError, type PlayerBest, type RewardInfo } from "@/lib/client/api";
+import { levelFor, type Level } from "@/lib/levels";
+import { LevelBanner, LevelHud, LevelUpOverlay } from "./Levels";
+import { WinnerView } from "./RewardView";
 import { usePlayer } from "@/lib/client/player";
 import { useI18n } from "@/i18n";
 import { durationLabel } from "./GameCard";
@@ -28,7 +31,11 @@ export interface GameProps {
   /** Report the live score. */
   onScore: (score: number) => void;
   /** End early (e.g. collision / everything cleaned) with a final score. */
-  onEnd: (finalScore: number, reason: EndReason, opts?: { celebrateMs?: number }) => void;
+  onEnd: (finalScore: number, reason: EndReason, opts?: EndOpts) => void;
+  /** Current level (1-3): games get harder as it rises. */
+  level: Level;
+  /** Sudoku: share of the empty cells filled in correctly (drives the level). */
+  onProgress?: (progress: number) => void;
   /** Memory Match / Sudoku: what the server issued for this round. */
   setup?: GameSetup;
   /** Memory Match / Sudoku: latest moves, sent to the server for scoring. */
@@ -36,17 +43,22 @@ export interface GameProps {
 }
 
 export type EndReason = "time" | "crash" | "complete";
+export interface EndOpts {
+  celebrateMs?: number;
+  /** Snake: what the hose crashed into. */
+  detail?: "self" | "cone";
+}
 
 type Phase =
   | { kind: "intro" }
   | { kind: "starting" }
   | { kind: "countdown"; n: number }
   | { kind: "playing" }
-  | { kind: "result"; score: number; reason: EndReason; durationSeconds: number; breakdown?: BreakdownLine[] };
+  | { kind: "result"; score: number; reason: EndReason; durationSeconds: number; breakdown?: BreakdownLine[]; detail?: EndOpts["detail"] };
 
 export type SubmitState =
   | { kind: "saving" }
-  | { kind: "saved"; best: PlayerBest | null; isNewBest: boolean; previousBest: number | null }
+  | { kind: "saved"; best: PlayerBest | null; isNewBest: boolean; previousBest: number | null; reward: RewardInfo | null }
   | { kind: "error"; code: string; canRetry: boolean };
 
 const ICONS = { memory_match: MemoryIcon, sudoku: SudokuIcon, snake: SnakeIcon, bubble: BubbleIcon, interior: SpongeIcon };
@@ -71,6 +83,11 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
   const setupRef = useRef<GameSetup | undefined>(undefined);
   const proofRef = useRef<GameProof | null>(null);
   const celebrateRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [progress, setProgress] = useState(0);
+  const progressRef = useRef(0);
+  const [levelUp, setLevelUp] = useState<{ level: Level; key: number } | null>(null);
+  const shownLevelsRef = useRef<Set<Level>>(new Set([1]));
+  const [showWinner, setShowWinner] = useState(false);
 
   const sessionRef = useRef<string | null>(null);
   /** Best score before this attempt (undefined = unknown, null = never played). */
@@ -99,8 +116,10 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
         const prev = prevBestRef.current;
         // A new personal best means beating the previous best, not tying it.
         const isNewBest = prev === undefined ? res.isNewBest : finalScore > 0 && (prev === null || finalScore > prev);
-        setSubmit({ kind: "saved", best: res.best, isNewBest, previousBest: prev ?? null });
-        if (isNewBest) setTimeout(() => playSound("highscore"), 250);
+        const reward = res.reward ?? null;
+        setSubmit({ kind: "saved", best: res.best, isNewBest, previousBest: prev ?? null, reward });
+        if (reward?.status === "won" && reward.code) setShowWinner(true);
+        else if (isNewBest) setTimeout(() => playSound("highscore"), 250);
         if (res.best) prevBestRef.current = res.best.bestScore;
       } catch (e) {
         const code = e instanceof ApiError ? e.code : "generic";
@@ -116,7 +135,7 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
   );
 
   const end = useCallback(
-    (finalScore: number, reason: EndReason, opts?: { celebrateMs?: number }) => {
+    (finalScore: number, reason: EndReason, opts?: EndOpts) => {
       if (endedRef.current) return;
       endedRef.current = true;
       const elapsed = (performance.now() - startedAtRef.current) / 1000;
@@ -134,7 +153,8 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
       scoreRef.current = clean;
       setScore(clean);
       const show = () => {
-        setPhase({ kind: "result", score: clean, reason, durationSeconds, breakdown });
+        setLevelUp(null);
+        setPhase({ kind: "result", score: clean, reason, durationSeconds, breakdown, detail: opts?.detail });
         playSound(reason === "crash" ? "crash" : gameId === "sudoku" && reason === "complete" ? "solved" : "complete");
       };
       if (opts?.celebrateMs) celebrateRef.current = setTimeout(show, opts.celebrateMs);
@@ -152,6 +172,28 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
     scoreRef.current = s;
     setScore(s);
   }, []);
+
+  const onProgress = useCallback((p: number) => {
+    progressRef.current = p;
+    setProgress(p);
+  }, []);
+
+  const level = levelFor(gameId, score, progress);
+
+  // "LEVEL UP!" the first time each level is reached in a round
+  useEffect(() => {
+    if (phase.kind !== "playing" || endedRef.current || shownLevelsRef.current.has(level)) return;
+    shownLevelsRef.current.add(level);
+    setLevelUp({ level, key: Date.now() });
+    playSound("levelup", level);
+    if (navigator.vibrate) navigator.vibrate(level >= 3 ? [40, 40, 90] : 40);
+  }, [level, phase.kind]);
+
+  useEffect(() => {
+    if (!levelUp) return;
+    const id = setTimeout(() => setLevelUp(null), 1900);
+    return () => clearTimeout(id);
+  }, [levelUp]);
 
   // Remember the player's best before playing, to detect a real new high score.
   useEffect(() => {
@@ -193,6 +235,11 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
     }
     scoreRef.current = 0;
     setScore(0);
+    progressRef.current = 0;
+    setProgress(0);
+    shownLevelsRef.current = new Set([1]);
+    setLevelUp(null);
+    setShowWinner(false);
     setTimeLeft(rules.durationSeconds);
     endedRef.current = false;
     setPhase({ kind: "countdown", n: 3 });
@@ -256,13 +303,24 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-[radial-gradient(ellipse_at_bottom,rgba(34,211,238,0.14),transparent_70%)]" />
       <ScreenHeader title={g.name} backHref="/games" backLabel={t.play.back} />
 
-      {phase.kind === "result" ? (
+      {phase.kind === "result" && showWinner && submit.kind === "saved" && submit.reward?.code ? (
+        <WinnerView
+          code={submit.reward.code}
+          playerName={player?.displayName ?? ""}
+          gameName={g.name}
+          expiresAt={submit.reward.expiresAt}
+          onContinue={() => setShowWinner(false)}
+        />
+      ) : phase.kind === "result" ? (
         <ResultView
           gameId={gameId}
           score={phase.score}
           reason={phase.reason}
           breakdown={phase.breakdown}
+          detail={phase.detail}
+          level={levelFor(gameId, phase.score, gameId === "sudoku" ? (phase.reason === "complete" ? 1 : progressRef.current) : 0)}
           submit={submit}
+          onShowVoucher={() => setShowWinner(true)}
           onRetrySubmit={() => submitScore(phase.score, phase.durationSeconds)}
           onPlayAgain={start}
         />
@@ -275,6 +333,7 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
             <Icon className="animate-bob relative h-36 w-36 drop-shadow-[0_8px_18px_rgba(0,0,0,0.6)]" />
           </div>
           <p className="relative max-w-xs text-xl leading-snug text-white/90">{g.howTo}</p>
+          <LevelBanner gameId={gameId} />
           <div className="relative flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-4 py-1.5 font-semibold text-brand">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
               <circle cx="12" cy="13" r="8" />
@@ -333,19 +392,23 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
             )}
             <RestartButton onClick={start} label={gameId === "sudoku" ? t.sudoku.newPuzzle : t.play.restart} disabled={phase.kind !== "playing"} />
           </div>
+          <LevelHud gameId={gameId} level={level} score={score} progress={progress} compact={gameId === "sudoku"} />
           <div className="relative flex min-h-0 flex-1 flex-col">
             {playing && phase.kind === "playing" && (
               <>
-                {gameId === "snake" && <SnakeGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} />}
-                {gameId === "bubble" && <BubblePopGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} />}
-                {gameId === "interior" && <InteriorCleanGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} />}
+                {gameId === "snake" && <SnakeGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} level={level} />}
+                {gameId === "bubble" && <BubblePopGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} level={level} />}
+                {gameId === "interior" && <InteriorCleanGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} level={level} />}
                 {gameId === "memory_match" && setup && (
-                  <MemoryMatchGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} setup={setup} onProof={onProof} />
+                  <MemoryMatchGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} setup={setup} onProof={onProof} level={level} />
                 )}
-                {gameId === "sudoku" && setup && <SudokuGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} setup={setup} onProof={onProof} />}
+                {gameId === "sudoku" && setup && (
+                  <SudokuGame key={round} timeLeft={timeLeft} onScore={onScore} onEnd={end} setup={setup} onProof={onProof} level={level} onProgress={onProgress} />
+                )}
               </>
             )}
             {phase.kind === "countdown" && <Countdown n={phase.n} />}
+            {phase.kind === "playing" && levelUp && <LevelUpOverlay key={levelUp.key} level={levelUp.level} />}
           </div>
         </>
       )}

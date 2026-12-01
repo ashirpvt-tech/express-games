@@ -43,8 +43,14 @@ async function startGame(page, game) {
   await page.waitForSelector(`[data-testid=${game === "bubble" ? "bubble-area" : game + "-canvas"}]`, { timeout: 10000 });
 }
 
-async function waitSaved(page) {
-  await page.waitForSelector("[data-testid=saved]", { timeout: 15000 });
+async function waitSaved(page, timeout = 15000) {
+  // A Level 3 run first shows the €5 voucher winner screen, then the result.
+  const first = await page.waitForSelector("[data-testid=saved], [data-testid=winner]", { timeout });
+  if ((await first.getAttribute("data-testid")) === "winner") {
+    assert.match(await page.textContent("[data-testid=reward-code]"), /^WE-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    await page.click("[data-testid=winner-continue]");
+    await page.waitForSelector("[data-testid=saved]", { timeout: 5000 });
+  }
   return Number(await page.textContent("[data-testid=final-score]"));
 }
 
@@ -177,8 +183,7 @@ await step("Snake: D-pad + swipe controls, game ends and saves (iPhone)", async 
 });
 
 async function waitSavedLong(page) {
-  await page.waitForSelector("[data-testid=saved]", { timeout: 75000 });
-  return Number(await page.textContent("[data-testid=final-score]"));
+  return waitSaved(page, 75000);
 }
 
 // ---------------------------------------------------------------- API security

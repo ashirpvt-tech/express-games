@@ -24,7 +24,9 @@ const REGIONS: Region[] = [
   { id: "console", x: 0.43, y: 0.39, w: 0.14, h: 0.37, r: 0.04 },
   { id: "floor", x: 0.03, y: 0.775, w: 0.94, h: 0.2, r: 0.04 },
 ];
-const BRUSH = 0.075; // sponge radius relative to width
+const BRUSH = 0.075; // sponge radius relative to width (Level 1)
+/** Sponge size per level: it shrinks as the player levels up. */
+const LEVEL_BRUSH = { 1: 1, 2: 0.84, 3: 0.7 } as const;
 const MAX_PARTICLES = 140;
 
 // Small seeded random generator so the dirt survives resizes unchanged.
@@ -38,7 +40,7 @@ function rng(seed: number) {
 type Particle = { kind: "foam" | "drop" | "sparkle"; x: number; y: number; vx: number; vy: number; life: number; decay: number; s: number };
 type Label = { x: number; y: number; text: string; life: number };
 
-export function InteriorCleanGame({ onScore, onEnd, timeLeft }: GameProps) {
+export function InteriorCleanGame({ onScore, onEnd, timeLeft, level }: GameProps) {
   const { t } = useI18n();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -46,6 +48,8 @@ export function InteriorCleanGame({ onScore, onEnd, timeLeft }: GameProps) {
   const [areas, setAreas] = useState<number[]>(() => REGIONS.map(() => 0));
   const timeLeftRef = useRef(timeLeft);
   timeLeftRef.current = timeLeft;
+  const levelRef = useRef(level);
+  levelRef.current = level;
   const cbRef = useRef({ onScore, onEnd });
   cbRef.current = { onScore, onEnd };
 
@@ -585,8 +589,7 @@ export function InteriorCleanGame({ onScore, onEnd, timeLeft }: GameProps) {
       c.globalCompositeOperation = "source-over";
     }
 
-    function eraseAt(c: CanvasRenderingContext2D, x: number, y: number) {
-      const r = BRUSH * W;
+    function eraseAt(c: CanvasRenderingContext2D, x: number, y: number, r = BRUSH * W) {
       const g = c.createRadialGradient(x, y, r * 0.55, x, y, r);
       g.addColorStop(0, "rgba(0,0,0,1)");
       g.addColorStop(1, "rgba(0,0,0,0)");
@@ -675,13 +678,14 @@ export function InteriorCleanGame({ onScore, onEnd, timeLeft }: GameProps) {
       const from = lastPt ?? { x, y };
       const dist = Math.hypot(x - from.x, y - from.y);
       if (dist > 2) spongeAngle = spongeAngle * 0.8 + Math.max(-0.5, Math.min(0.5, (x - from.x) / 40)) * 0.2;
-      const steps = Math.max(1, Math.ceil(dist / (BRUSH * W * 0.4)));
-      const r2 = (BRUSH * W) ** 2;
+      const brush = BRUSH * LEVEL_BRUSH[levelRef.current] * W;
+      const steps = Math.max(1, Math.ceil(dist / (brush * 0.4)));
+      const r2 = brush ** 2;
       let changed = 0;
       for (let s = 1; s <= steps; s++) {
         const px = from.x + ((x - from.x) * s) / steps;
         const py = from.y + ((y - from.y) * s) / steps;
-        eraseAt(c, px, py);
+        eraseAt(c, px, py, brush);
         for (const pts of points)
           for (const p of pts)
             if (!p.clean && (p.x * W - px) ** 2 + (p.y * H - py) ** 2 <= r2 * 0.8) {
@@ -756,7 +760,7 @@ export function InteriorCleanGame({ onScore, onEnd, timeLeft }: GameProps) {
     let raf = 0;
     let lastT = performance.now();
     const drawSponge = (x: number, y: number, now: number) => {
-      const sw = BRUSH * W * 1.75;
+      const sw = BRUSH * LEVEL_BRUSH[levelRef.current] * W * 1.75;
       const sh = sw * 0.64;
       ctx.save();
       ctx.translate(x, y);

@@ -12,3 +12,4 @@ psql -q -d "$DB" -c "do \$\$ begin
 end \$\$;"
 for f in "$(dirname "$0")"/../migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f"; done
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$(dirname "$0")/db_checks.sql"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$(dirname "$0")/reward_checks.sql"

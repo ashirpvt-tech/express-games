@@ -11,7 +11,8 @@
     "test:db": "bash supabase/tests/run-local.sh",
     "test:e2e": "node tests/e2e/smoke.mjs",
     "test:e2e:new": "node tests/e2e/newGames.mjs",
-    "test:e2e:lang": "node tests/e2e/language.mjs"
+    "test:e2e:lang": "node tests/e2e/language.mjs",
+    "test:e2e:rewards": "node tests/e2e/rewards.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

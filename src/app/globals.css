@@ -256,3 +256,26 @@ body {
   .bubble, .animate-bob, .shimmer-text, .btn-shine::after, .animate-glow, .animate-float, .new-badge, .memory-wave { animation: none; }
   .flip-inner { transition-duration: 0.01s; }
 }
+
+/* Level system + voucher */
+@keyframes levelup-in {
+  0% { transform: scale(0.3) rotate(-8deg); opacity: 0; }
+  14% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+  22% { transform: scale(1) rotate(0); }
+  82% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.9) translateY(-30px); opacity: 0; }
+}
+@keyframes ticket-in {
+  0% { transform: translateY(40px) scale(0.7) rotate(-6deg); opacity: 0; }
+  60% { transform: translateY(-6px) scale(1.04) rotate(1deg); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes coin-rain {
+  0% { transform: translateY(-10vh) rotateY(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(105vh) rotateY(720deg); opacity: 0.9; }
+}
+@keyframes code-shine {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
