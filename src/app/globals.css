@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Short screens (e.g. iPhone SE, or any phone with Safari's toolbars showing) */
+@custom-variant short (@media (max-height: 740px));
+@custom-variant tiny (@media (max-height: 620px));
+
 @theme {
   --color-ink: #0a0a0b;
   --color-coal: #141416;
@@ -30,7 +34,14 @@ body {
   font-family: var(--font-display);
 }
 
-/* Game screens: no page scrolling, pinch zoom or text selection while playing */
+/* Game intro / result screens: fill the visible screen and scroll if needed */
+.screen-scroll {
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+}
+
+/* Gameplay: no page scrolling, pinch zoom or text selection while playing */
 .no-scroll {
   position: fixed;
   inset: 0;

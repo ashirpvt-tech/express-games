@@ -42,13 +42,13 @@ export function LevelBanner({ gameId }: { gameId: GameId }) {
   const { t, num } = useI18n();
   const rule = LEVEL_RULES[gameId];
   return (
-    <div data-testid="reward-banner" className="relative w-full max-w-sm overflow-hidden rounded-3xl border-2 border-brand bg-gradient-to-br from-brand/25 via-black/60 to-aqua/20 px-4 py-3 text-left shadow-[0_0_28px_rgba(255,213,0,0.3)]">
+    <div data-testid="reward-banner" className="relative w-full max-w-sm overflow-hidden rounded-3xl border-2 border-brand bg-gradient-to-br from-brand/25 via-black/60 to-aqua/20 px-4 py-3 text-left shadow-[0_0_28px_rgba(255,213,0,0.3)] short:py-2.5 tiny:px-3 tiny:py-2">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(110deg,transparent_30%,rgba(255,255,255,0.18)_45%,transparent_60%)] bg-[length:250%_100%] [animation:shimmer_2.8s_linear_infinite]" />
       <div className="relative flex items-center gap-3">
-        <VoucherIcon className="animate-float h-12 w-[74px] shrink-0 drop-shadow-[0_4px_10px_rgba(255,213,0,0.45)]" />
-        <p className="text-[19px] font-bold leading-tight text-white">{t.levels.banner}</p>
+        <VoucherIcon className="animate-float h-12 w-[74px] shrink-0 short:h-10 short:w-[62px] drop-shadow-[0_4px_10px_rgba(255,213,0,0.45)]" />
+        <p className="text-[19px] font-bold leading-tight text-white short:text-[17px] tiny:text-[15px]">{t.levels.banner}</p>
       </div>
-      <div className="relative mt-2 flex items-center gap-1.5" aria-hidden>
+      <div className="relative mt-2 flex items-center gap-1.5 short:mt-1.5" aria-hidden>
         {([1, 2, 3] as Level[]).map((l) => (
           <div key={l} className="flex flex-1 items-center gap-1.5">
             <span className={`grid h-7 min-w-7 place-items-center rounded-full bg-gradient-to-br px-1.5 text-sm font-extrabold text-ink ${LEVEL_COLORS[l]}`}>{l}</span>

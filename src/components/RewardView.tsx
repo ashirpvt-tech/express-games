@@ -122,8 +122,7 @@ export function WinnerView({
   return (
     <div
       data-testid="winner"
-      className="relative flex flex-1 flex-col items-center overflow-y-auto overflow-x-hidden px-5 text-center [&>*]:shrink-0"
-      style={{ touchAction: "pan-y" }}
+      className="relative flex flex-1 flex-col items-center overflow-x-clip px-5 text-center [&>*]:shrink-0"
     >
       {/* celebration layers */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">

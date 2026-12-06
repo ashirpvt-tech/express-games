@@ -283,21 +283,32 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
     return () => cancelAnimationFrame(raf);
   }, [phase.kind, rules.durationSeconds, end]);
 
-  // Lock page scrolling while on the game screen
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
-
   const Icon = ICONS[gameId];
   const g = t.games[gameId];
   const playing = phase.kind === "playing" || phase.kind === "countdown";
 
+  // Lock page scrolling only during the countdown and gameplay. The intro and
+  // result screens must scroll, or the Start button can end up out of reach on
+  // short phones (Safari with its toolbars showing).
+  useEffect(() => {
+    if (!playing) return;
+    const html = document.documentElement;
+    const prev = [document.body.style.overflow, html.style.overflow];
+    document.body.style.overflow = "hidden";
+    html.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev[0];
+      html.style.overflow = prev[1];
+    };
+  }, [playing]);
+
+  // Each new screen (intro, result, voucher) starts at the top.
+  useEffect(() => {
+    if (!playing) window.scrollTo(0, 0);
+  }, [playing, phase.kind, showWinner]);
+
   return (
-    <main className="no-scroll mx-auto flex max-w-md flex-col bg-ink">
+    <main className={`mx-auto flex max-w-md flex-col bg-ink ${playing ? "no-scroll" : "screen-scroll relative"}`}>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(255,213,0,0.14),transparent_70%)]" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-[radial-gradient(ellipse_at_bottom,rgba(34,211,238,0.14),transparent_70%)]" />
       <ScreenHeader title={g.name} backHref="/games" backLabel={t.play.back} />
@@ -324,59 +335,67 @@ export function GameScreen({ gameId }: { gameId: GameId }) {
           onPlayAgain={start}
         />
       ) : phase.kind === "intro" || phase.kind === "starting" ? (
-        <div className="relative flex flex-1 flex-col items-center justify-center gap-5 px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] text-center">
+        <div className="relative flex flex-1 flex-col items-center px-6 text-center">
           <Bubbles className="opacity-50" />
-          <div className="relative grid h-48 w-48 place-items-center">
-            <div className="absolute inset-0 animate-[spin_14s_linear_infinite] rounded-full bg-[conic-gradient(from_0deg,rgba(255,213,0,0.35),rgba(34,211,238,0.25),rgba(255,213,0,0.05),rgba(34,211,238,0.3),rgba(255,213,0,0.35))] blur-xl" />
-            <div className="absolute inset-4 rounded-full border-2 border-brand/40 bg-coal/80" />
-            <Icon className="animate-bob relative h-36 w-36 drop-shadow-[0_8px_18px_rgba(0,0,0,0.6)]" />
-          </div>
-          <p className="relative max-w-xs text-xl leading-snug text-white/90">{g.howTo}</p>
-          <LevelBanner gameId={gameId} />
-          <div className="relative flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-4 py-1.5 font-semibold text-brand">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
-              <circle cx="12" cy="13" r="8" />
-              <path d="M12 9v4l2.5 2M9 2h6" />
-            </svg>
-            {durationLabel(t, gameId)}
-          </div>
-          {gameId === "sudoku" && (
-            <div className="relative w-full max-w-xs" data-testid="difficulty-picker">
-              <div className="mb-1.5 text-sm font-semibold uppercase tracking-[0.18em] text-white/60">{t.sudoku.difficulty}</div>
-              <div role="radiogroup" aria-label={t.sudoku.difficulty} className="grid grid-cols-3 gap-2 rounded-2xl border-2 border-line bg-coal p-1.5">
-                {DIFFICULTIES.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    role="radio"
-                    aria-checked={difficulty === d}
-                    data-difficulty={d}
-                    onClick={() => setDifficulty(d)}
-                    className={`rounded-xl py-2.5 text-lg font-bold transition active:scale-95 ${difficulty === d ? "bg-brand text-ink shadow-[0_3px_0_#a87d00]" : "text-white/80"}`}
-                  >
-                    {t.sudoku.levels[d]}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-1.5 text-sm text-white/60">{t.sudoku.levelInfo[difficulty]}</div>
+          <div className="relative flex w-full flex-1 flex-col items-center justify-center gap-5 py-2 short:gap-3 tiny:gap-2.5">
+            <div className="relative grid h-48 w-48 shrink-0 place-items-center short:h-32 short:w-32 tiny:h-24 tiny:w-24">
+              <div className="absolute inset-0 animate-[spin_14s_linear_infinite] rounded-full bg-[conic-gradient(from_0deg,rgba(255,213,0,0.35),rgba(34,211,238,0.25),rgba(255,213,0,0.05),rgba(34,211,238,0.3),rgba(255,213,0,0.35))] blur-xl" />
+              <div className="absolute inset-4 rounded-full border-2 border-brand/40 bg-coal/80 short:inset-2.5 tiny:inset-2" />
+              <Icon className="animate-bob relative h-36 w-36 drop-shadow-[0_8px_18px_rgba(0,0,0,0.6)] short:h-24 short:w-24 tiny:h-[72px] tiny:w-[72px]" />
             </div>
-          )}
-          {startError && (
-            <p role="alert" className="relative text-red-300">
-              {t.errors[startError] ?? t.errors.generic}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={start}
-            disabled={phase.kind === "starting" || !player}
-            className="btn-primary btn-shine relative w-full max-w-xs rounded-full py-4 text-2xl font-bold"
+            <p className="relative max-w-xs text-xl leading-snug text-white/90 short:text-lg short:leading-tight tiny:text-base">{g.howTo}</p>
+            <LevelBanner gameId={gameId} />
+            <div className="relative flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-4 py-1.5 font-semibold text-brand short:py-1">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2.5 2M9 2h6" />
+              </svg>
+              {durationLabel(t, gameId)}
+            </div>
+            {gameId === "sudoku" && (
+              <div className="relative w-full max-w-xs" data-testid="difficulty-picker">
+                <div className="mb-1.5 text-sm font-semibold uppercase tracking-[0.18em] text-white/60 short:mb-1">{t.sudoku.difficulty}</div>
+                <div role="radiogroup" aria-label={t.sudoku.difficulty} className="grid grid-cols-3 gap-2 rounded-2xl border-2 border-line bg-coal p-1.5">
+                  {DIFFICULTIES.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={difficulty === d}
+                      data-difficulty={d}
+                      onClick={() => setDifficulty(d)}
+                      className={`rounded-xl py-2.5 text-lg font-bold transition active:scale-95 short:py-2 ${difficulty === d ? "bg-brand text-ink shadow-[0_3px_0_#a87d00]" : "text-white/80"}`}
+                    >
+                      {t.sudoku.levels[d]}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-1.5 text-sm text-white/60 short:mt-1">{t.sudoku.levelInfo[difficulty]}</div>
+              </div>
+            )}
+            {startError && (
+              <p role="alert" className="relative text-red-300">
+                {t.errors[startError] ?? t.errors.generic}
+              </p>
+            )}
+          </div>
+          {/* Sticky footer: the Start button stays on screen however long the intro is. */}
+          <div
+            data-testid="start-bar"
+            className="sticky bottom-0 z-10 -mx-6 flex w-[calc(100%+3rem)] flex-col items-center gap-2 bg-gradient-to-t from-ink from-70% to-transparent px-6 pt-5 pb-[max(env(safe-area-inset-bottom),0.75rem)]"
           >
-            {phase.kind === "starting" ? t.play.starting : t.play.start}
-          </button>
-          <Link href="/games" className="relative text-white/60 underline-offset-4 active:underline">
-            {t.result.backToGames}
-          </Link>
+            <button
+              type="button"
+              onClick={start}
+              disabled={phase.kind === "starting" || !player}
+              className="btn-primary btn-shine relative w-full max-w-xs rounded-full py-4 text-2xl font-bold short:py-3"
+            >
+              {phase.kind === "starting" ? t.play.starting : t.play.start}
+            </button>
+            <Link href="/games" className="relative py-1 text-white/60 underline-offset-4 active:underline">
+              {t.result.backToGames}
+            </Link>
+          </div>
         </div>
       ) : (
         <>

@@ -74,8 +74,7 @@ export function ResultView({
 
   return (
     <div
-      className="relative flex flex-1 flex-col items-center overflow-y-auto overflow-x-hidden px-6 text-center [&>*]:shrink-0"
-      style={{ touchAction: "pan-y" }}
+      className="relative flex flex-1 flex-col items-center overflow-x-clip px-6 text-center [&>*]:shrink-0"
     >
       {/* celebration */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
